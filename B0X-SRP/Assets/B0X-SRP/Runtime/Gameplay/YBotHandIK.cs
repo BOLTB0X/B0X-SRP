@@ -82,8 +82,8 @@ public class YBotHandIK : MonoBehaviour
         {
             warnedIkPass = true;
             Debug.LogWarning(
-                "손 접촉 중인데 OnAnimatorIK가 호출되지 않습니다. Animator 창 Layers 탭에서 Base Layer 톱니바퀴의 'IK Pass'를 켜고, " +
-                "이 컴포넌트가 Animator가 붙은 오브젝트에 있는지 확인하세요.", this);
+                "손 접촉 중인데 OnAnimatorIK가 호출되지 않음. Animator 창 Layers 탭에서 Base Layer 톱니바퀴의 'IK Pass'를 켜고, " +
+                "이 컴포넌트가 Animator가 붙은 오브젝트에 있는지 확인", this);
         }
     }
 
