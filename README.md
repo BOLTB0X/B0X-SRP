@@ -30,20 +30,22 @@
 
 <div align="center">
 
-  <video src="./DemoGIF/B0X애니메이션_걷기-달리기-점프-앉기.mp4" width="500" controls="controls" muted="muted" style="max-height:540px; min-height: 200px">
-  </video>
+  
+
+  https://github.com/user-attachments/assets/c50c6c5f-1618-45eb-b367-3fcc00aa3b35
+
   <p><strong>Locomotion & Basic Actions — Walk, Run, Jump, Sit</strong></p>
   
   <br/>
 
-  <video src="./DemoGIF/애니메이션-벽오르기관련.mp4" width="500" controls="controls" muted="muted" style="max-height:540px; min-height: 200px">
-  </video>
+
+  https://github.com/user-attachments/assets/5bbdd333-368e-4a09-9d71-df40dbfdb160
+
   <p><strong>Climbing & Wall Interaction — Grab, Climb, Mantle, Wall Jump</strong></p>
 
   <br/>
 
-  <video src="./DemoGIF/애니메이션프로파일링.mp4" width="500" controls="controls" muted="muted" style="max-height:540px; min-height: 200px">
-  </video>
+  https://github.com/user-attachments/assets/ceec5e3b-0fde-43e0-8f93-ba7afe70fdfa
   <p><strong>Animation Profiling — Animator Performance</strong></p>
 
 
