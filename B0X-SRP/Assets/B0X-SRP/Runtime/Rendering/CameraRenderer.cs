@@ -58,6 +58,7 @@ public partial class CameraRenderer
 		DrawUnsupportedShaders();
 		DrawGizmos();
 		lighting.Cleanup();
+		context.DrawUIOverlay(camera);
 		Submit();
     }
 

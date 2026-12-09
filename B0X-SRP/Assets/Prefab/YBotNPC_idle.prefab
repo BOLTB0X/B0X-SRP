@@ -1,0 +1,154 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &9048335097315049039
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 2e779895e7295473a8da9bf623fedc9a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.09475774
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2e779895e7295473a8da9bf623fedc9a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.02
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2e779895e7295473a8da9bf623fedc9a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 4.18469
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2e779895e7295473a8da9bf623fedc9a, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2e779895e7295473a8da9bf623fedc9a, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2e779895e7295473a8da9bf623fedc9a, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2e779895e7295473a8da9bf623fedc9a, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2e779895e7295473a8da9bf623fedc9a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2e779895e7295473a8da9bf623fedc9a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2e779895e7295473a8da9bf623fedc9a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -7813590141776298306, guid: 2e779895e7295473a8da9bf623fedc9a, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 6accd0c22d5c5412fbbd60df5eec9a42, type: 2}
+    - target: {fileID: 919132149155446097, guid: 2e779895e7295473a8da9bf623fedc9a, type: 3}
+      propertyPath: m_Name
+      value: YBotNPC_idle
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 2e779895e7295473a8da9bf623fedc9a, type: 3}
+      propertyPath: m_TagString
+      value: NPC
+      objectReference: {fileID: 0}
+    - target: {fileID: 5822821947120931875, guid: 2e779895e7295473a8da9bf623fedc9a, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 6accd0c22d5c5412fbbd60df5eec9a42, type: 2}
+    - target: {fileID: 5866666021909216657, guid: 2e779895e7295473a8da9bf623fedc9a, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: 704ff4730ddb244ec9dd3fc42271fb6e, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2e779895e7295473a8da9bf623fedc9a, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4191891222065914397}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2e779895e7295473a8da9bf623fedc9a, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8700506632181034148}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2e779895e7295473a8da9bf623fedc9a, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7250381842735074192}
+  m_SourcePrefab: {fileID: 100100000, guid: 2e779895e7295473a8da9bf623fedc9a, type: 3}
+--- !u!95 &3240535083662771166 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: 2e779895e7295473a8da9bf623fedc9a, type: 3}
+  m_PrefabInstance: {fileID: 9048335097315049039}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &8165955234567586590 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 2e779895e7295473a8da9bf623fedc9a, type: 3}
+  m_PrefabInstance: {fileID: 9048335097315049039}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &4191891222065914397
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8165955234567586590}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9cc80e74f8e84fe6a81ebb8f154a932, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::YBotNPC
+  animator: {fileID: 3240535083662771166}
+  npcType: 0
+  idleDanceStates:
+  - Gangnam Style
+  - Hip Hop Dancing
+  - Flair
+  walkState: Walking
+  runState: Running
+--- !u!114 &8700506632181034148
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8165955234567586590}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d274dd71f1f146adab197cf936dde4df, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::YBotNPCMovement
+  groundTag: Ground
+  groundLossDestroyDelay: 0.5
+  walkSpeed: 1
+  runSpeed: 1
+  turnSpeed: 360
+  obstacleCheckDistance: 1.5
+  obstacleProbeRadius: 0.25
+  avoidanceTurnAngle: 75
+  avoidanceCooldown: 0.75
+  wanderIntervalMin: 2
+  wanderIntervalMax: 5
+  obstacleLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+--- !u!114 &7250381842735074192
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8165955234567586590}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2795a1183a744f487a745f4e3b6d8c0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::YBotNPCHealth
+  maximumHealth: 100
+  healthBarHeight: 2.25

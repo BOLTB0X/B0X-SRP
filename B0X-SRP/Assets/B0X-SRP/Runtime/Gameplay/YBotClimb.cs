@@ -58,6 +58,7 @@ public class YBotClimb : MonoBehaviour
 
     [Header("Detection (점프 중 앞쪽 벽 감지)")]
     [SerializeField] private LayerMask obstacleLayers = ~0;
+    [SerializeField] private string hangableObstacleTag = "Obstacle";
     [Tooltip("캡슐 표면에서 벽까지 이 거리 안이면 감지(m)")]
     [SerializeField] private float contactDistance = 0.3f;
     [SerializeField] private float castRadius = 0.22f;
@@ -430,7 +431,9 @@ public class YBotClimb : MonoBehaviour
             return false;
         }
 
-        if (hit.collider.transform.IsChildOf(transform) || Mathf.Abs(hit.normal.y) > 0.5f)
+        if (!hit.collider.CompareTag(hangableObstacleTag) ||
+            hit.collider.transform.IsChildOf(transform) ||
+            Mathf.Abs(hit.normal.y) > 0.5f)
             return false;
 
         // 밀 수 있는 물체는 YBotPush가 담당 (크기/무게 기준을 YBotPush 하나로 통일)
