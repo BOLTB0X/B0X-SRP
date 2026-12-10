@@ -78,6 +78,13 @@ StyleCopReport.xml
 *_h.h
 *.ilk
 *.meta
+# Unity GUID metadata referenced by the NPC scene, prefabs, and animation controller.
+!B0X-SRP/Assets/B0X-SRP/Runtime/Gameplay/NPC*.cs.meta
+!B0X-SRP/Assets/B0X-SRP/Runtime/Gameplay/YBotNPC*.cs.meta
+!B0X-SRP/Assets/B0X-SRP/Animator/YBotNPCController.controller.meta
+!B0X-SRP/Assets/Prefab/YBotNPC_*.prefab.meta
+!B0X-SRP/Assets/Models/Y?Bot/*.fbx.meta
+!B0X-SRP/Assets/B0X-SRP/Materials/Lit_*.mat.meta
 *.obj
 *.iobj
 *.pch
