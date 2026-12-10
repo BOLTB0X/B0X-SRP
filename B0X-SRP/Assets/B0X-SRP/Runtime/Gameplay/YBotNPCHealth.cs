@@ -7,6 +7,12 @@ public class YBotNPCHealth : MonoBehaviour
     [SerializeField, Min(1f)] private float maximumHealth = 100f;
     [SerializeField, Min(0.5f)] private float healthBarHeight = 2.25f;
 
+    [Header("Hit Effect")]
+    [SerializeField] private GameObject hitEffectPrefab;
+    [SerializeField, Min(0.1f)] private float hitEffectLifetime = 3.0f;
+    [SerializeField, Min(0.01f)] private float hitEffectScale = 1.0f;
+    [SerializeField] private bool alignHitEffectToAttack = false;
+
     private float currentHealth;
     private bool isDead;
 
@@ -14,6 +20,11 @@ public class YBotNPCHealth : MonoBehaviour
     public float MaximumHealth => maximumHealth;
     public float HealthRatio => maximumHealth > 0f ? currentHealth / maximumHealth : 0f;
     public float HealthBarHeight => healthBarHeight;
+
+    public void SetHitEffectPrefab(GameObject prefab)
+    {
+        hitEffectPrefab = prefab;
+    }
 
     private void Awake()
     {
@@ -31,8 +42,17 @@ public class YBotNPCHealth : MonoBehaviour
     /// <summary>공격 코드에서 호출해 NPC에 피해를 준다.</summary>
     public void TakeDamage(float damage)
     {
+        Vector3 defaultImpactPoint = transform.position + Vector3.up * (healthBarHeight * 0.45f);
+        TakeDamage(damage, defaultImpactPoint, Vector3.forward);
+    }
+
+    /// <summary>피해량과 함께 실제 타격 위치/방향을 전달한다.</summary>
+    public void TakeDamage(float damage, Vector3 impactPoint, Vector3 attackDirection)
+    {
         if (isDead || damage <= 0f)
             return;
+
+        SpawnHitEffect(impactPoint, attackDirection);
 
         currentHealth = Mathf.Max(0f, currentHealth - damage);
         if (NPCStatusHUD.Instance != null)
@@ -43,6 +63,36 @@ public class YBotNPCHealth : MonoBehaviour
             isDead = true;
             NPCGameStats.RegisterKill();
             Destroy(gameObject);
+            return;
         }
+
+        YBotCombat combat = GetComponent<YBotCombat>();
+        if (combat != null)
+            combat.ReceiveHit();
+    }
+
+    private void SpawnHitEffect(Vector3 position, Vector3 attackDirection)
+    {
+        if (hitEffectPrefab == null)
+            return;
+
+        Quaternion effectRotation = hitEffectPrefab.transform.rotation;
+        Vector3 flatDirection = attackDirection;
+        flatDirection.y = 0f;
+        if (alignHitEffectToAttack && flatDirection.sqrMagnitude > 0.0001f)
+            effectRotation = Quaternion.LookRotation(flatDirection.normalized, Vector3.up) * effectRotation;
+
+        GameObject effect = Instantiate(hitEffectPrefab, position, effectRotation);
+        effect.transform.localScale *= hitEffectScale;
+
+        ParticleSystem[] particleSystems = effect.GetComponentsInChildren<ParticleSystem>(true);
+        for (int i = 0; i < particleSystems.Length; i++)
+        {
+            ParticleSystem.MainModule main = particleSystems[i].main;
+            if (!main.playOnAwake)
+                particleSystems[i].Play(true);
+        }
+
+        Destroy(effect, hitEffectLifetime);
     }
 }

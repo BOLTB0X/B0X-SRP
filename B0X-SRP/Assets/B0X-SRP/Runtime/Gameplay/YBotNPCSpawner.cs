@@ -21,16 +21,23 @@ public class YBotNPCSpawner : MonoBehaviour
     [SerializeField] private Material greenMaterial;
     [SerializeField] private Material redMaterial;
 
+    [Header("Combat Effects")]
+    [SerializeField] private GameObject hitEffectPrefab;
+
+    [Header("NPC Animation Overrides")]
+    [SerializeField] private bool overrideIdleDanceSetting = true;
+    [SerializeField] private bool idleDanceEnabled;
+
     [Header("Spawn Layout")]
     [SerializeField, Min(1)] private int columns = 5;
     [SerializeField, Min(0.1f)] private float spacing = 5.5f;
     [SerializeField] private bool spawnOnStart = true;
 
-    private bool hasSpawned;
+    private readonly List<YBotNPC> spawnedNpcs = new List<YBotNPC>();
 
     private void Awake()
     {
-        if (FindFirstObjectByType<NPCStatusHUD>() == null)
+        if (FindAnyObjectByType<NPCStatusHUD>() == null)
             gameObject.AddComponent<NPCStatusHUD>();
     }
 
@@ -40,10 +47,16 @@ public class YBotNPCSpawner : MonoBehaviour
             SpawnNPCs();
     }
 
-    [ContextMenu("Spawn NPCs")]
     public void SpawnNPCs()
     {
-        if (hasSpawned)
+        if (!Application.isPlaying)
+        {
+            Debug.LogWarning("YBotNPCSpawner: NPC 생성은 Play Mode에서만 가능합니다.", this);
+            return;
+        }
+
+        RemoveDestroyedNPCs();
+        if (spawnedNpcs.Count > 0)
         {
             Debug.LogWarning("YBotNPCSpawner: 이미 NPC를 생성", this);
             return;
@@ -84,12 +97,49 @@ public class YBotNPCSpawner : MonoBehaviour
             Quaternion spawnRotation = transform.rotation * randomYaw;
 
             YBotNPC npc = Instantiate(prefabs[i], worldPosition, spawnRotation, transform);
+            spawnedNpcs.Add(npc);
             npc.name = $"{prefabs[i].name}_{i + 1:00}";
+            if (overrideIdleDanceSetting)
+                npc.SetIdleDanceEnabled(idleDanceEnabled);
             ApplyMaterial(npc, materials[i]);
+            YBotNPCHealth health = npc.GetComponent<YBotNPCHealth>();
+            if (health == null)
+                health = npc.gameObject.AddComponent<YBotNPCHealth>();
+            health.SetHitEffectPrefab(hitEffectPrefab);
             NPCGameStats.RegisterSpawn();
         }
+    }
 
-        hasSpawned = true;
+    public void DespawnNPCs()
+    {
+        if (!Application.isPlaying)
+        {
+            Debug.LogWarning("YBotNPCSpawner: NPC 제거는 Play Mode에서만 가능합니다.", this);
+            return;
+        }
+
+        foreach (YBotNPC npc in spawnedNpcs)
+        {
+            if (npc != null)
+                Destroy(npc.gameObject);
+        }
+
+        spawnedNpcs.Clear();
+    }
+
+    public void ApplyIdleDanceSettingToSpawnedNPCs()
+    {
+        if (!Application.isPlaying || !overrideIdleDanceSetting)
+            return;
+
+        RemoveDestroyedNPCs();
+        foreach (YBotNPC npc in spawnedNpcs)
+            npc.SetIdleDanceEnabled(idleDanceEnabled);
+    }
+
+    private void RemoveDestroyedNPCs()
+    {
+        spawnedNpcs.RemoveAll(npc => npc == null);
     }
 
     private static void AddCopies(List<YBotNPC> destination, YBotNPC prefab, int count)

@@ -10,6 +10,7 @@ using UnityEngine;
 [RequireComponent(typeof(YBotSit))]
 [RequireComponent(typeof(YBotPush))]
 [RequireComponent(typeof(YBotClimb))]
+[RequireComponent(typeof(YBotCombat))]
 public class YBotController : MonoBehaviour
 {
     [Header("Input")]
@@ -25,6 +26,7 @@ public class YBotController : MonoBehaviour
     private YBotSit sit;
     private YBotPush push;
     private YBotClimb climb;
+    private YBotCombat combat;
     private ThirdPersonCamera thirdPersonCamera;
 
     private void Awake()
@@ -36,6 +38,7 @@ public class YBotController : MonoBehaviour
         sit = GetOrAdd<YBotSit>();
         push = GetOrAdd<YBotPush>();
         climb = GetOrAdd<YBotClimb>();
+        combat = GetOrAdd<YBotCombat>();
 
         if (animator == null)
             animator = GetComponentInChildren<Animator>();
@@ -47,6 +50,7 @@ public class YBotController : MonoBehaviour
         sit.Initialize(animator);
         push.Initialize(animator, characterController);
         climb.Initialize(characterController, animator, push, movement);
+        combat.Initialize(animator);
     }
 
     /// <summary>
@@ -73,8 +77,8 @@ public class YBotController : MonoBehaviour
 
         animator.gameObject.AddComponent<YBotHandIK>();
         Debug.LogWarning(
-            "Animator 오브젝트에 YBotHandIK가 없어 실행 중에 자동으로 붙였습니다. " +
-            "값을 저장하려면 에디터에서 직접 붙이세요.", animator.gameObject);
+            "Animator 오브젝트에 YBotHandIK가 없어 실행 중에 자동으로 붙음. " +
+            "값을 저장하려면 에디터에서 직접 붙여야함.", animator.gameObject);
     }
 
     /// <summary>
@@ -86,13 +90,13 @@ public class YBotController : MonoBehaviour
         Animator target = animator != null ? animator : GetComponentInChildren<Animator>();
         if (target == null)
         {
-            Debug.LogError("Animator를 찾을 수 없습니다.", this);
+            Debug.LogError("Animator를 찾을 수 없음.", this);
             return;
         }
 
         if (target.TryGetComponent<YBotHandIK>(out _))
         {
-            Debug.Log("이미 YBotHandIK가 있습니다.", target.gameObject);
+            Debug.Log("이미 YBotHandIK가 있음.", target.gameObject);
             return;
         }
 
@@ -102,14 +106,16 @@ public class YBotController : MonoBehaviour
 #else
         target.gameObject.AddComponent<YBotHandIK>();
 #endif
-        Debug.Log("YBotHandIK를 붙였습니다.", target.gameObject);
+        Debug.Log("YBotHandIK를 붙였음.", target.gameObject);
     }
 
     private void Update()
     {
         // 입력 (카메라 기준 이동)
-        float horizontal = Input.GetAxisRaw("Horizontal");
-        float vertical = Input.GetAxisRaw("Vertical");
+        float horizontal = (Input.GetKey(KeyCode.RightArrow) ? 1f : 0f) -
+                           (Input.GetKey(KeyCode.LeftArrow) ? 1f : 0f);
+        float vertical = (Input.GetKey(KeyCode.UpArrow) ? 1f : 0f) -
+                         (Input.GetKey(KeyCode.DownArrow) ? 1f : 0f);
 
         Vector3 cameraForward = Flatten(thirdPersonCamera != null
             ? thirdPersonCamera.Forward
@@ -126,29 +132,43 @@ public class YBotController : MonoBehaviour
             (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift));
         bool jumpPressed = Input.GetKeyDown(jumpKey);
         bool sitPressed = Input.GetKeyDown(sitKey);
+        bool punchPressed = Input.GetKeyDown(KeyCode.Q);
+        bool kickPressed = Input.GetKeyDown(KeyCode.W);
 
         // isGrounded는 직전 Move 결과이므로 프레임 시작 시 한 번만 읽음
         bool grounded = movement.IsGrounded;
 
         // 기능 간 조율: 점프, 앉기, 밀기는 서로 막음
         // 밀기는 이동 입력 방향의 물체를 감지해 시작하므로 가장 먼저 갱신
-        push.Tick(grounded, inputDirection, hasMoveInput, jump.IsActive || sit.IsActive || climb.IsActive);
+        push.Tick(grounded, inputDirection, hasMoveInput,
+            jump.IsActive || sit.IsActive || climb.IsActive || combat.IsBusy);
 
         // 등반은 점프로 공중에 떠 있을 때 앞의 벽을 감지해서 시작. 잡으면 점프는 중단하고 이동을 넘겨받음
         bool climbOwnsMovement = climb.Tick(
             inputDirection, hasMoveInput, jumpPressed,
-            sit.IsActive || push.IsActive, jump.IsAirborne);
+            sit.IsActive || push.IsActive || combat.IsBusy, jump.IsAirborne);
         if (climbOwnsMovement)
             jump.AbortForExternalState();
 
         // 점프 종류(제자리/걷기/달리기)는 YBotJump가 시작 순간의 이동 상태로 고름
         // 앉기는 이동 중이면 멈출 때까지 대기
-        bool canStartJump = jumpPressed && grounded && !sit.IsActive && !push.IsActive && !climb.IsActive;
+        bool canStartJump = jumpPressed && grounded && !sit.IsActive && !push.IsActive &&
+                            !climb.IsActive && !combat.IsBusy;
         jump.Tick(grounded, canStartJump);
 
         // 앉기 시작을 막는 조건 (파라미터 이름은 jumpActive지만 '시작 차단' 의미로 사용)
         sit.Tick(grounded, sitPressed, hasMoveInput, movement.IsIdle,
-            jump.IsActive || push.IsActive || climb.IsActive);
+            jump.IsActive || push.IsActive || climb.IsActive || combat.IsBusy);
+
+        // 전투 입력은 지상에서 점프/앉기/밀기/등반 중이 아닐 때만 받음
+        if (grounded && !jump.IsActive && !sit.IsActive && !push.IsActive &&
+            !climb.IsActive && !climbOwnsMovement)
+        {
+            if (punchPressed)
+                combat.TryAttack(YBotCombat.AttackType.Punch);
+            else if (kickPressed)
+                combat.TryAttack(YBotCombat.AttackType.Kick);
+        }
 
         // 수평 이동 방식: 점프 중이면 점프가 정하고 (제자리 = 정지, 이동 점프 = 속도 유지),
         // 앉는 중이면 정지. 정지 모드에서는 속도가 감속되어 0으로 수렴
@@ -164,6 +184,8 @@ public class YBotController : MonoBehaviour
             moveMode = push.HorizontalMode;
             movement.SetPush(push.Direction, push.Speed);
         }
+        else if (combat.IsBusy)
+            moveMode = YBotMoveMode.Stop;
 
         // 벽에서 점프해 공중에 있는 동안에는 벽 점프 클립 기준 중력을 사용
         movement.Gravity = climbOwnsMovement
@@ -176,6 +198,8 @@ public class YBotController : MonoBehaviour
         }
         else
             movement.Tick(inputDirection, hasMoveInput, isRunning, grounded, moveMode);
+
+        combat.TickSoftTargeting(hasMoveInput);
     }
 
     /// <summary>

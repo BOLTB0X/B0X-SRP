@@ -37,9 +37,9 @@ public class YBotPush : MonoBehaviour
 
     [Header("Animator 전이 안전장치")]
     [Tooltip("시작 모션 상태 이름. 비워두면 이 안전장치를 쓰지 않음")]
-    [SerializeField] private string pushStartStateName = "Push Start";
+    [SerializeField] private string pushStartStateName = "";
     [Tooltip("멈춤 모션 상태 이름. 비워두면 이 안전장치를 쓰지 않음")]
-    [SerializeField] private string pushStopStateName = "Push Stop";
+    [SerializeField] private string pushStopStateName = "";
     [Tooltip("시작/멈춤 모션이 이 정규화 시간까지 재생됐는데 컨트롤러 전이가 일어나지 않았으면 코드가 직접 다음 상태로 넘김")]
     [Range(0.5f, 1.0f)]
     [SerializeField] private float stuckNormalizedTime = 0.98f;
@@ -49,7 +49,7 @@ public class YBotPush : MonoBehaviour
     [SerializeField] private float stuckBlendTime = 0.15f;
 
     [Header("Detection")]
-    [Tooltip("감지 대상 레이어")]
+    [Tooltip("밀 수 있는 장애물 레이어. Animator/CharacterController가 있는 캐릭터는 자동 제외")]
     [SerializeField] private LayerMask pushableLayers = ~0;
     [Tooltip("캡슐 표면에서 앞쪽으로 감지하는 거리(m)")]
     [SerializeField] private float detectDistance = 0.3f;
@@ -378,6 +378,13 @@ public class YBotPush : MonoBehaviour
     public bool CanPush(Collider collider)
     {
         if (collider == null || characterController == null)
+            return false;
+
+        if (collider.GetComponentInParent<CharacterController>() != null ||
+            collider.GetComponentInParent<Animator>() != null ||
+            collider.GetComponentInParent<YBotNPC>() != null ||
+            collider.GetComponentInParent<YBotNPCHealth>() != null ||
+            collider.GetComponentInParent<YBotController>() != null)
             return false;
 
         Rigidbody body = collider.attachedRigidbody;

@@ -23,6 +23,7 @@ public class YBotNPCMovement : MonoBehaviour
     [SerializeField] private LayerMask obstacleLayers = ~0;
 
     private YBotNPC npc;
+    private YBotCombat combat;
     private CharacterController characterController;
     private float verticalVelocity;
     private float groundLossTimer;
@@ -36,6 +37,7 @@ public class YBotNPCMovement : MonoBehaviour
     private void Awake()
     {
         npc = GetComponent<YBotNPC>();
+        combat = GetComponent<YBotCombat>();
         characterController = GetComponent<CharacterController>();
         if (characterController == null)
         {
@@ -58,12 +60,17 @@ public class YBotNPCMovement : MonoBehaviour
         if (npc == null || characterController == null || !characterController.enabled)
             return;
 
+        if (combat == null)
+            combat = GetComponent<YBotCombat>();
+
         if (characterController.isGrounded && verticalVelocity < 0f)
             verticalVelocity = -2f;
         else
             verticalVelocity += Physics.gravity.y * Time.deltaTime;
 
-        Vector3 horizontalVelocity = UpdateWanderAndAvoidance(Time.deltaTime);
+        Vector3 horizontalVelocity = combat != null && combat.IsReacting
+            ? Vector3.zero
+            : UpdateWanderAndAvoidance(Time.deltaTime);
         groundContactThisMove = false;
         characterController.Move((horizontalVelocity + Vector3.up * verticalVelocity) * Time.deltaTime);
 

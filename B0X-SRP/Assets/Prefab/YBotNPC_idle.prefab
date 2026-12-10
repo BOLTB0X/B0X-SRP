@@ -106,6 +106,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::YBotNPC
   animator: {fileID: 3240535083662771166}
   npcType: 0
+  idleDanceEnabled: 0
+  defaultIdleState: Idle
   idleDanceStates:
   - Gangnam Style
   - Hip Hop Dancing
@@ -152,3 +154,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::YBotNPCHealth
   maximumHealth: 100
   healthBarHeight: 2.25
+  hitEffectPrefab: {fileID: 0}
+  hitEffectLifetime: 3
+  hitEffectScale: 1
+  alignHitEffectToAttack: 0

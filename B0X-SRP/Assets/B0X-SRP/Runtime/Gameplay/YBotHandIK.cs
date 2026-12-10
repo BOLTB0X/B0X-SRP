@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// 밀기 중 양손을 물체 표면에, 벽타기 중 양손을 벽/모서리에 맞추는 Humanoid 손 IK
+/// 공격 중 주먹을 상대에게, 밀기 중 양손을 물체 표면에, 벽타기 중 양손을 벽/모서리에 맞추는 Humanoid 손 IK
 /// 클립에 구워진 손 위치는 물체 크기/거리와 무관하게 고정이라 어긋나므로,
 /// 손이 가야 할 표면 위치를 매 프레임 구해서 IK로 보정
 /// </summary>
@@ -54,6 +54,7 @@ public class YBotHandIK : MonoBehaviour
     private Animator animator;
     private YBotPush push;
     private YBotClimb climb;
+    private YBotCombat combat;
 
     // 진단용: OnAnimatorIK가 호출되는지 확인 (레이어의 IK Pass가 꺼져 있으면 호출되지 않음)
     private int lastIkFrame = -1;
@@ -65,6 +66,7 @@ public class YBotHandIK : MonoBehaviour
         animator = GetComponent<Animator>();
         push = GetComponentInParent<YBotPush>();
         climb = GetComponentInParent<YBotClimb>();
+        combat = GetComponentInParent<YBotCombat>();
     }
 
     private void Update()
@@ -138,6 +140,18 @@ public class YBotHandIK : MonoBehaviour
                     desiredWeight = 1.0f;
                 }
             }
+        }
+        else if (combat != null && combat.PunchIKGoal == goal &&
+                 combat.TryGetPunchIKTarget(
+                     animator.GetIKPosition(goal),
+                     maxReach,
+                     handSurfaceOffset,
+                     out Vector3 punchTarget,
+                     out Quaternion punchRotation))
+        {
+            hand.position = punchTarget;
+            hand.rotation = punchRotation * Quaternion.Euler(rotationOffset);
+            desiredWeight = 1.0f;
         }
         else if (climb != null && climb.IsHandIKActive)
         {
