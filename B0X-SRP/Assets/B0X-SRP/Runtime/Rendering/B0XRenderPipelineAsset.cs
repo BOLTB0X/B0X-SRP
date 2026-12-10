@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
     fileName = "B0XRenderPipelineAsset",
     menuName = "B0X-SRP/Render Pipeline Asset"
 )]
-public class B0XRenderPipelineAsset : RenderPipelineAsset
+public class B0XRenderPipelineAsset : RenderPipelineAsset<B0XRenderPipeline>
 {
     [SerializeField]
     bool
@@ -20,4 +20,6 @@ public class B0XRenderPipelineAsset : RenderPipelineAsset
     {
         return new B0XRenderPipeline(useGPUInstancing, useSRPBatcher, useLightsPerObject, shadows);
     }
+
+    public override string renderPipelineShaderTag => "B0X-SRP";
 }

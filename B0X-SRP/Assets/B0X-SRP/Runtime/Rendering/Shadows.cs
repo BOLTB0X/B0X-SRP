@@ -1,3 +1,4 @@
+using Unity.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -37,7 +38,9 @@ public class Shadows
 		cascadeData = new Vector4[maxCascades];
 
 	static Matrix4x4[]
-		dirShadowMatrices = new Matrix4x4[maxShadowedDirLightCount * maxCascades];
+		dirShadowMatrices = new Matrix4x4[maxShadowedDirLightCount * maxCascades],
+		dirShadowViewMatrices = new Matrix4x4[maxShadowedDirLightCount * maxCascades],
+		dirShadowProjectionMatrices = new Matrix4x4[maxShadowedDirLightCount * maxCascades];
 
 	struct ShadowedDirectionalLight
 	{
@@ -228,44 +231,96 @@ public class Shadows
 		}
 	}
 
-	void RenderDirectionalShadows (int index, int split, int tileSize)
+	void RenderDirectionalShadows (int index, int split, int tileSize) 
 	{
 		ShadowedDirectionalLight light = shadowedDirectionalLights[index];
-		var shadowSettings = new ShadowDrawingSettings(
-				cullingResults, light.visibleLightIndex,
-				BatchCullingProjectionType.Orthographic
-			);
 		int cascadeCount = settings.directional.cascadeCount;
 		int tileOffset = index * cascadeCount;
 		Vector3 ratios = settings.directional.CascadeRatios;
 		float cullingFactor =
 			Mathf.Max(0f, 0.8f - settings.directional.cascadeFade);
-		
-		for (int i = 0; i < cascadeCount; i++)
+
+		var splitBuffer = new NativeArray<ShadowSplitData>(cascadeCount, Allocator.Temp
+		);
+
+		var perLightInfos = new NativeArray<LightShadowCasterCullingInfo>(
+			cullingResults.visibleLights.Length, Allocator.Temp,
+			NativeArrayOptions.ClearMemory
+		);
+
+		try
 		{
-			cullingResults.ComputeDirectionalShadowMatricesAndCullingPrimitives(
-				light.visibleLightIndex, i, cascadeCount, ratios, tileSize,
-				light.nearPlaneOffset, out Matrix4x4 viewMatrix,
-				out Matrix4x4 projectionMatrix, out ShadowSplitData splitData
-			);
-			splitData.shadowCascadeBlendCullingFactor = cullingFactor;
-			shadowSettings.splitData = splitData;
-			if (index == 0)
+			for (int i = 0; i < cascadeCount; i++)
 			{
-				SetCascadeData(i, splitData.cullingSphere, tileSize);
+				cullingResults.ComputeDirectionalShadowMatricesAndCullingPrimitives(
+					light.visibleLightIndex, i, cascadeCount, ratios, tileSize,
+					light.nearPlaneOffset, out Matrix4x4 viewMatrix,
+					out Matrix4x4 projectionMatrix, out ShadowSplitData splitData
+				);
+				splitData.shadowCascadeBlendCullingFactor = cullingFactor;
+				splitBuffer[i] = splitData;
+
+				if (index == 0)
+				{
+					SetCascadeData(i, splitData.cullingSphere, tileSize);
+				}
+
+				int tileIndex = tileOffset + i;
+				dirShadowViewMatrices[tileIndex] = viewMatrix;
+				dirShadowProjectionMatrices[tileIndex] = projectionMatrix;
+				Vector2 tileOffsetPosition = new Vector2(
+					tileIndex % split, tileIndex / split
+				);
+				dirShadowMatrices[tileIndex] = ConvertToAtlasMatrix(
+					projectionMatrix * viewMatrix,
+					tileOffsetPosition, split
+				);
 			}
-			int tileIndex = tileOffset + i;
-			dirShadowMatrices[tileIndex] = ConvertToAtlasMatrix(
-				projectionMatrix * viewMatrix,
-				SetTileViewport(tileIndex, split, tileSize), split
-			);
-			buffer.SetViewProjectionMatrices(viewMatrix, projectionMatrix);
-			buffer.SetGlobalDepthBias(0f, light.slopeScaleBias);
-			ExecuteBuffer();
-			context.DrawShadows(ref shadowSettings);
-			buffer.SetGlobalDepthBias(0f, 0f);
+
+			perLightInfos[light.visibleLightIndex] = new LightShadowCasterCullingInfo
+			{
+				splitRange = new RangeInt(0, cascadeCount),
+				projectionType = BatchCullingProjectionType.Orthographic
+			};
+			var cullingInfos = new ShadowCastersCullingInfos
+			{
+				splitBuffer = splitBuffer,
+				perLightInfos = perLightInfos
+			};
+			context.CullShadowCasters(cullingResults, cullingInfos);
+
+			for (int i = 0; i < cascadeCount; i++)
+			{
+				int tileIndex = tileOffset + i;
+				SetTileViewport(tileIndex, split, tileSize);
+				buffer.SetViewProjectionMatrices(
+					dirShadowViewMatrices[tileIndex],
+					dirShadowProjectionMatrices[tileIndex]
+				);
+				buffer.SetGlobalDepthBias(0f, light.slopeScaleBias);
+				ExecuteBuffer();
+
+				var shadowSettings = new ShadowDrawingSettings(
+					cullingResults, light.visibleLightIndex
+				)
+				{
+					splitIndex = i
+				};
+			
+				RendererList rendererList =
+					context.CreateShadowRendererList(ref shadowSettings);
+				buffer.DrawRendererList(rendererList);
+				buffer.SetGlobalDepthBias(0f, 0f);
+				ExecuteBuffer();
+			}
+		}
+		finally
+		{
+			if (splitBuffer.IsCreated) splitBuffer.Dispose();
+			if (perLightInfos.IsCreated) perLightInfos.Dispose();
 		}
 	}
+
 
 	void SetCascadeData (int index, Vector4 cullingSphere, float tileSize)
 	{
