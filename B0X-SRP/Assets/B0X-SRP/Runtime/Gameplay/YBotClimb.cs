@@ -156,6 +156,7 @@ public class YBotClimb : MonoBehaviour
     private Animator animator;
     private YBotPush push;
     private YBotMovement movement;
+    private YBotFootstepAudio footstepAudio;
 
     private ClimbPhase phase = ClimbPhase.None;
 
@@ -172,6 +173,7 @@ public class YBotClimb : MonoBehaviour
     private bool releaseWithJumpFromWall;
     private bool releaseWithClimbingEnd;
     private bool climbingEndStarted;
+    private bool wallLandingSoundPlayed;
     private float syncTimer;
     private float releaseTimer;
     private float wallJumpAirTimer;
@@ -207,12 +209,18 @@ public class YBotClimb : MonoBehaviour
     /// <summary>벽에서 점프한 뒤 공중에 있는 동안 true. 이때는 점프 중력 대신 Gravity를 사용</summary>
     public bool OverridesGravity => phase == ClimbPhase.Releasing && releaseWithJumpFromWall;
 
-    public void Initialize(CharacterController characterController, Animator targetAnimator, YBotPush targetPush, YBotMovement targetMovement)
+    public void Initialize(
+        CharacterController characterController,
+        Animator targetAnimator,
+        YBotPush targetPush,
+        YBotMovement targetMovement,
+        YBotFootstepAudio targetFootstepAudio)
     {
         controller = characterController;
         animator = targetAnimator;
         push = targetPush;
         movement = targetMovement;
+        footstepAudio = targetFootstepAudio;
 
         jumpToHangHash = Animator.StringToHash(jumpToHangParameterName);
         jumpFromWallHash = Animator.StringToHash(jumpFromWallParameterName);
@@ -764,6 +772,7 @@ public class YBotClimb : MonoBehaviour
         wallCollider = null;
         releaseWithJumpFromWall = true;
         releaseWithClimbingEnd = false;
+        wallLandingSoundPlayed = false;
     }
 
     private void TickRelease()
@@ -786,7 +795,14 @@ public class YBotClimb : MonoBehaviour
                 movement.IsGrounded && movement.VerticalVelocity <= 0.0f;
 
             if (landed)
+            {
                 animator.SetBool(jumpFromWallHash, false);
+                if (!wallLandingSoundPlayed)
+                {
+                    wallLandingSoundPlayed = true;
+                    footstepAudio?.PlayLanding();
+                }
+            }
             else if (!IsInOrEntering(jumpFromWallStateHash) && releaseTimer >= syncGrace)
                 animator.CrossFadeInFixedTime(jumpFromWallStateHash, stateBlendTime, 0);
         }

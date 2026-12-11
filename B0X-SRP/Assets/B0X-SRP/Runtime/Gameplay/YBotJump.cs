@@ -113,11 +113,13 @@ public class YBotJump : MonoBehaviour
 
     private Animator animator;
     private YBotMovement movement;
+    private YBotFootstepAudio footstepAudio;
 
     private JumpPhase phase = JumpPhase.None;
     private float phaseTimer;
     private JumpVariant active;   // 현재(또는 마지막으로) 실행한 점프 종류
     private bool pendingBoolClear; // 외부 상태로 넘어간 뒤 Animator가 점프 상태를 벗어나면 Bool을 내릴 예정
+    private bool landingSoundPlayed;
 
     /// <summary>점프 중(윈드업/공중/착지)이면 true. 앉기를 막는 데 사용</summary>
     public bool IsActive => phase != JumpPhase.None;
@@ -169,10 +171,14 @@ public class YBotJump : MonoBehaviour
         runningJump.CachePhysics();
     }
 
-    public void Initialize(Animator targetAnimator, YBotMovement targetMovement)
+    public void Initialize(
+        Animator targetAnimator,
+        YBotMovement targetMovement,
+        YBotFootstepAudio targetFootstepAudio)
     {
         animator = targetAnimator;
         movement = targetMovement;
+        footstepAudio = targetFootstepAudio;
 
         foreach (JumpVariant variant in new[] { idleJump, walkingJump, runningJump })
         {
@@ -210,12 +216,7 @@ public class YBotJump : MonoBehaviour
                 break;
 
             case JumpPhase.Air:
-                // 상승 중(VerticalVelocity > 0)에는 착지로 보지 않읍
-                if (grounded && movement.VerticalVelocity <= 0.0f)
-                {
-                    phase = JumpPhase.Landing;
-                    phaseTimer = active.landingLockTime;
-                }
+                TryEnterLanding(grounded);
                 break;
 
             case JumpPhase.Landing:
@@ -227,6 +228,26 @@ public class YBotJump : MonoBehaviour
     }
 
     /// <summary>
+    /// CharacterController.Move가 끝난 직후 지면 상태를 다시 확인한다.
+    /// 틱 시작 전에 읽은 isGrounded는 착지 프레임에서 아직 이전 상태일 수 있다.
+    /// </summary>
+    public void PollLanding()
+    {
+        if (phase == JumpPhase.Air)
+            TryEnterLanding(movement.IsGrounded);
+    }
+
+    private void TryEnterLanding(bool grounded)
+    {
+        if (!grounded || movement.VerticalVelocity > 0.0f)
+            return;
+
+        phase = JumpPhase.Landing;
+        phaseTimer = active.landingLockTime;
+        PlayLandingSound();
+    }
+
+    /// <summary>
     /// 시작하는 순간의 이동 상태로 점프 종류를 고르고, 해당 Bool 파라미터만 올림
     /// </summary>
     private void StartJump()
@@ -234,9 +255,19 @@ public class YBotJump : MonoBehaviour
         active = SelectVariant(movement.Locomotion);
         phase = JumpPhase.WindUp;
         phaseTimer = active.takeoffTime + active.takeoffDelayOffset;
+        landingSoundPlayed = false;
 
         if (animator != null)
             animator.SetBool(active.parameterHash, true);
+    }
+
+    private void PlayLandingSound()
+    {
+        if (landingSoundPlayed)
+            return;
+
+        landingSoundPlayed = true;
+        footstepAudio?.PlayLanding();
     }
 
     private JumpVariant SelectVariant(YBotLocomotion locomotion)

@@ -7,6 +7,8 @@ using UnityEngine;
 /// </summary>
 public class YBotCombat : MonoBehaviour
 {
+    private const int FinalHookComboStep = 4;
+
     public enum AttackType
     {
         Punch = 1,
@@ -22,37 +24,63 @@ public class YBotCombat : MonoBehaviour
     [Header("Animator Parameters")]
     [SerializeField] private string isFightingParameter = "IsFighting";
     [SerializeField] private string attackParameter = "Attack";
+    [SerializeField] private string punchComboStepParameter = "PunchComboStep";
     [SerializeField] private string hitParameter = "Hit";
     [SerializeField] private string fightingIdleState = "Fighting Idle";
 
     [Header("Animator States")]
     [SerializeField] private string punchState = "Punching";
+    [SerializeField] private string rightPunchState = "Punching2";
+    [SerializeField] private string hookPunchState = "Hook Punch";
     [SerializeField] private string kickState = "Kicking";
     [SerializeField] private string reactionState = "Reaction";
     [SerializeField, Min(0f)] private float attackExitBlendTime = 0.2f;
     [Header("Punch Hand")]
     [SerializeField] private PunchHandSide punchHandSide = PunchHandSide.Left;
 
-    [Header("Punch Soft Targeting")]
+    [Header("Soft Targeting (Punch / Kick)")]
     [SerializeField, Min(0.1f)] private float targetSearchRadius = 2.5f;
     [SerializeField, Range(1f, 180f)] private float targetSearchAngle = 100f;
     [SerializeField, Min(0f)] private float targetSearchHeight = 1f;
     [SerializeField, Min(0f)] private float targetTurnDuration = 0.25f;
     [SerializeField, Min(0f)] private float targetTurnSpeed = 720f;
 
+    [Header("Punch Combo")]
+    [SerializeField, Min(0.1f)] private float comboSequenceTimeout = 2f;
+    [SerializeField] private PunchHandSide hookPunchHandSide = PunchHandSide.Right;
+
+    [Header("Punch Combo Yaw")]
+    [Tooltip("Fighting Idle 상태에서 사용할 타겟 방향 보정 각도")]
+    [SerializeField, Range(-180f, 180f)] private float fightingIdlePoseYawOffset = -50f;
+    [Tooltip("Punching2 상태에서 사용할 타겟 방향 보정 각도")]
+    [SerializeField, Range(-180f, 180f)] private float rightPunchPoseYawOffset = -50f;
+    [Tooltip("Hook Punch 상태에서 사용할 타겟 방향 보정 각도")]
+    [SerializeField, Range(-180f, 180f)] private float hookPunchPoseYawOffset = -50f;
+
     [Header("Combat Pose Alignment")]
-    [Tooltip("공격 포즈의 시각적 정면이 모델 로컬 +Z에서 벗어난 각도. 오른쪽으로 30도 향하면 +30을 입력")]
-    [SerializeField, Range(-180f, 180f)] private float combatPoseYawOffset;
+    [Tooltip("펀치 포즈의 시각적 정면이 모델 로컬 +Z에서 벗어난 각도")]
+    [SerializeField, Range(-180f, 180f)] private float combatPoseYawOffset = -50.0f;
+    [Tooltip("킥 포즈의 시각적 정면이 모델 로컬 +Z에서 벗어난 각도")]
+    [SerializeField, Range(-180f, 180f)] private float kickPoseYawOffset = -30.0f;
 
     [Header("Attack Hit Detection")]
-    [SerializeField, Min(0f)] private float punchDamage = 20f;
-    [SerializeField, Min(0f)] private float kickDamage = 30f;
+    [SerializeField, Min(0f)] private float punchDamage = 5f;
+    [SerializeField, Min(0f)] private float kickDamage = 8f;
     [SerializeField, Range(0f, 1f)] private float punchHitTime = 0.42f;
+    [SerializeField, Range(0f, 1f)] private float rightPunchHitTime = 0.42f;
+    [SerializeField, Range(0f, 1f)] private float hookPunchHitTime = 0.42f;
     [SerializeField, Range(0f, 1f)] private float kickHitTime = 0.5f;
     [SerializeField] private Transform punchHitPoint;
+    [SerializeField] private Transform rightPunchHitPoint;
+    [SerializeField] private Transform hookPunchHitPoint;
     [SerializeField] private Transform kickHitPoint;
     [SerializeField, Min(0.01f)] private float punchHitRadius = 0.16f;
+    [SerializeField, Min(0.01f)] private float hookPunchHitRadius = 0.24f;
     [SerializeField, Min(0.01f)] private float kickHitRadius = 0.22f;
+    [Header("Attack Audio")]
+    [SerializeField] private AudioSource attackAudioSource;
+    [SerializeField] private AudioClip hookPunchHitSound;
+    [SerializeField, Range(0f, 1f)] private float hookPunchHitVolume = 1f;
     [SerializeField] private LayerMask hittableLayers = ~0;
 
     [Header("Safety")]
@@ -61,13 +89,25 @@ public class YBotCombat : MonoBehaviour
     private Animator animator;
     private int isFightingHash;
     private int attackHash;
+    private int punchComboStepHash;
     private int hitHash;
     private int punchStateHash;
+    private int rightPunchStateHash;
+    private int hookPunchStateHash;
     private int kickStateHash;
     private int reactionStateHash;
     private int fightingIdleStateHash;
     private AttackType? activeAttack;
+    private int punchComboStep;
+    private int activePunchAnimationStep;
+    private int pendingComboInputs;
+    private int pendingPunchComboStep;
+    private bool hasPunchComboStepParameter;
+    private bool keepFightingStance;
+    private float? runtimeKickPoseYawOverride;
     private float attackRequestedAt;
+    private float attackStateRequestedAt;
+    private float lastPunchComboInputAt;
     private float attackEndRequestedAt;
     private bool attackStateEntered;
     private bool attackEndRequested;
@@ -77,7 +117,7 @@ public class YBotCombat : MonoBehaviour
     private bool hasPendingFacingRestore;
     private YBotNPCHealth lockedAttackTarget;
     private Vector3 attackStartFacing;
-    private Vector3 restoreFacing;
+    private Quaternion attackStartRotation;
     private Quaternion restoreStartRotation;
     private Quaternion restoreTargetRotation;
     private float restoreStartedAt;
@@ -87,9 +127,35 @@ public class YBotCombat : MonoBehaviour
     private readonly HashSet<YBotNPCHealth> damagedTargets = new();
 
     public bool IsBusy => activeAttack.HasValue;
-    public AvatarIKGoal PunchIKGoal => punchHandSide == PunchHandSide.Left
-        ? AvatarIKGoal.LeftHand
-        : AvatarIKGoal.RightHand;
+    public bool IsPunchActive => activeAttack == AttackType.Punch;
+    public int PunchIKStep => activeAttack == AttackType.Punch
+        ? activePunchAnimationStep > 0 ? activePunchAnimationStep : punchComboStep
+        : 0;
+
+    public void SetKickPoseYawOffset(float yawOffset)
+    {
+        runtimeKickPoseYawOverride = Mathf.Clamp(yawOffset, -180f, 180f);
+    }
+
+    public void ClearKickPoseYawOffsetOverride()
+    {
+        runtimeKickPoseYawOverride = null;
+    }
+
+    public AvatarIKGoal PunchIKGoal
+    {
+        get
+        {
+            PunchHandSide handSide = activeAttack == AttackType.Punch &&
+                                     PunchIKStep == 2
+                ? PunchHandSide.Right
+                    : activeAttack == AttackType.Punch && PunchIKStep == FinalHookComboStep
+                    ? hookPunchHandSide
+                    : punchHandSide;
+            return handSide == PunchHandSide.Left ? AvatarIKGoal.LeftHand : AvatarIKGoal.RightHand;
+        }
+    }
+
     public bool IsReacting
     {
         get
@@ -110,8 +176,11 @@ public class YBotCombat : MonoBehaviour
         animator = targetAnimator;
         isFightingHash = Animator.StringToHash(isFightingParameter);
         attackHash = Animator.StringToHash(attackParameter);
+        punchComboStepHash = Animator.StringToHash(punchComboStepParameter);
         hitHash = Animator.StringToHash(hitParameter);
         punchStateHash = Animator.StringToHash(punchState);
+        rightPunchStateHash = Animator.StringToHash(rightPunchState);
+        hookPunchStateHash = Animator.StringToHash(hookPunchState);
         kickStateHash = Animator.StringToHash(kickState);
         reactionStateHash = Animator.StringToHash(reactionState);
 
@@ -127,6 +196,19 @@ public class YBotCombat : MonoBehaviour
             return;
         }
 
+        hasPunchComboStepParameter = false;
+        foreach (AnimatorControllerParameter parameter in animator.parameters)
+        {
+            if (parameter.name != punchComboStepParameter)
+                continue;
+
+            if (parameter.type != AnimatorControllerParameterType.Int)
+                Debug.LogError($"YBotCombat: '{punchComboStepParameter}' 파라미터 타입은 Int여야 합니다.", animator);
+            else
+                hasPunchComboStepParameter = true;
+            break;
+        }
+
         string idleStatePath = fightingIdleState.Contains(".")
             ? fightingIdleState
             : $"{animator.GetLayerName(0)}.{fightingIdleState}";
@@ -137,14 +219,23 @@ public class YBotCombat : MonoBehaviour
             if (punchHitPoint == null)
                 punchHitPoint = animator.GetBoneTransform(
                     punchHandSide == PunchHandSide.Left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
+            if (rightPunchHitPoint == null)
+                rightPunchHitPoint = animator.GetBoneTransform(HumanBodyBones.RightHand);
+            if (hookPunchHitPoint == null)
+                hookPunchHitPoint = animator.GetBoneTransform(
+                    hookPunchHandSide == PunchHandSide.Left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
             if (kickHitPoint == null)
-                kickHitPoint = animator.GetBoneTransform(HumanBodyBones.RightFoot);
+                kickHitPoint = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
         }
 
         if (punchHitPoint == null)
             Debug.LogError("YBotCombat: Punch Hit Point를 지정하거나 선택한 펀치 손의 Humanoid 본을 사용해야함", animator);
+        if (rightPunchHitPoint == null)
+            Debug.LogError("YBotCombat: Right Punch Hit Point를 지정하거나 Humanoid 오른손 본을 사용해야 함", animator);
+        if (hookPunchHitPoint == null)
+            Debug.LogError("YBotCombat: Hook Punch Hit Point를 지정하거나 훅에 사용하는 손의 Humanoid 본을 사용해야 함", animator);
         if (kickHitPoint == null)
-            Debug.LogError("YBotCombat: Kick Hit Point를 지정하거나 Humanoid 오른발 본을 사용해야 함", animator);
+            Debug.LogError("YBotCombat: Kick Hit Point를 지정하거나 Humanoid 왼발 본을 사용해야 함", animator);
 
         ValidateParameter(isFightingParameter, AnimatorControllerParameterType.Bool);
         ValidateParameter(attackParameter, AnimatorControllerParameterType.Int);
@@ -155,11 +246,22 @@ public class YBotCombat : MonoBehaviour
         ValidateState(idleStatePath, fightingIdleStateHash);
     }
 
-    /// <summary>요청한 공격을 시작하고 Fighting Idle 상태로 진입하도록 한다.</summary>
+    /// <summary>요청한 공격을 시작하고 Fighting Idle 상태로 진입</summary>
     public bool TryAttack(AttackType attackType)
     {
-        if (animator == null || !animator.isActiveAndEnabled || IsBusy)
+        if (animator == null || !animator.isActiveAndEnabled)
             return false;
+
+        if (activeAttack == AttackType.Punch && attackType == AttackType.Punch)
+            return TryAdvancePunchCombo();
+        if (IsBusy)
+            return false;
+
+        if (attackType == AttackType.Punch && !hasPunchComboStepParameter)
+        {
+            Debug.LogError($"YBotCombat: Animator 파라미터 '{punchComboStepParameter}' 없음 또는 Int가 아님", animator);
+            return false;
+        }
 
         int attackStateHash = attackType == AttackType.Punch ? punchStateHash : kickStateHash;
         if (animator.runtimeAnimatorController == null || !animator.HasState(0, attackStateHash))
@@ -169,26 +271,77 @@ public class YBotCombat : MonoBehaviour
         }
 
         attackStartFacing = GetPlanarForward();
-        lockedAttackTarget = attackType == AttackType.Punch ? FindSoftTarget() : null;
+        attackStartRotation = transform.rotation;
+        lockedAttackTarget = FindSoftTarget();
         hasLockedAttackTarget = lockedAttackTarget != null;
+        punchComboStep = attackType == AttackType.Punch ? 1 : 0;
+        activePunchAnimationStep = 0;
+        pendingComboInputs = 0;
         poseOffsetApplied = false;
         hasPendingFacingRestore = false;
 
         animator.SetBool(isFightingHash, true);
-        animator.SetInteger(attackHash, (int)attackType);
+        if (attackType == AttackType.Punch)
+        {
+            animator.SetInteger(attackHash, 0);
+            animator.SetInteger(punchComboStepHash, 0);
+            animator.SetInteger(punchComboStepHash, punchComboStep);
+            lastPunchComboInputAt = Time.time;
+        }
+        else
+            animator.SetInteger(attackHash, (int)attackType);
         activeAttack = attackType;
         attackRequestedAt = Time.time;
+        attackStateRequestedAt = attackRequestedAt;
         attackStateEntered = false;
         attackEndRequested = false;
         hitApplied = false;
         pendingAttackHit = null;
+        pendingPunchComboStep = 0;
         damagedTargets.Clear();
+        return true;
+    }
+
+    private bool TryAdvancePunchCombo()
+    {
+        if (attackEndRequested || punchComboStep < 1 ||
+            punchComboStep >= FinalHookComboStep ||
+            Time.time - lastPunchComboInputAt > comboSequenceTimeout)
+            return false;
+
+        int maxPendingInputs = FinalHookComboStep - punchComboStep;
+        if (pendingComboInputs >= maxPendingInputs)
+            return false;
+
+        pendingComboInputs++;
+        lastPunchComboInputAt = Time.time;
         return true;
     }
 
     public void TickSoftTargeting(bool hasMovementInput)
     {
-        if (activeAttack == AttackType.Punch &&
+        // 대기 자세에서도 같은 타겟 방향 기준을 유지해 콤보 사이 회전이 튀지 않게 한다.
+        if (!activeAttack.HasValue && keepFightingStance && !hasMovementInput)
+        {
+            // FinishAttack에서 공격 타겟 참조를 정리하므로 대기 중에는 주변 타겟을 다시 찾는다.
+            YBotNPCHealth idleTarget = FindSoftTarget();
+            if (idleTarget != null)
+                lockedAttackTarget = idleTarget;
+
+            if (lockedAttackTarget == null)
+                return;
+
+            Vector3 idleFacing = lockedAttackTarget.transform.position - transform.position;
+            idleFacing.y = 0f;
+            if (idleFacing.sqrMagnitude > 0.0001f)
+            {
+                Quaternion idleRotation = Quaternion.LookRotation(idleFacing.normalized, Vector3.up) *
+                    Quaternion.Euler(0f, -fightingIdlePoseYawOffset, 0f);
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, idleRotation, targetTurnSpeed * Time.deltaTime);
+            }
+        }
+        if (!attackEndRequested &&
+            (activeAttack == AttackType.Punch || activeAttack == AttackType.Kick) &&
             Time.time - attackRequestedAt < targetTurnDuration)
         {
             Vector3 desiredFacing = lockedAttackTarget != null
@@ -198,15 +351,16 @@ public class YBotCombat : MonoBehaviour
 
             if (desiredFacing.sqrMagnitude > 0.0001f)
             {
+                float poseYawOffset = GetActivePoseYawOffset();
                 Quaternion targetRotation =
                     Quaternion.LookRotation(desiredFacing.normalized, Vector3.up) *
-                    Quaternion.Euler(0f, -combatPoseYawOffset, 0f);
+                    Quaternion.Euler(0f, -poseYawOffset, 0f);
                 transform.rotation = Quaternion.RotateTowards(
                     transform.rotation,
                     targetRotation,
                     targetTurnSpeed * Time.deltaTime
                 );
-                poseOffsetApplied |= Mathf.Abs(combatPoseYawOffset) > 0.001f;
+                poseOffsetApplied |= Quaternion.Angle(attackStartRotation, transform.rotation) > 0.1f;
             }
             return;
         }
@@ -230,7 +384,10 @@ public class YBotCombat : MonoBehaviour
             Mathf.SmoothStep(0f, 1f, progress)
         );
         if (progress >= 1f)
+        {
             hasPendingFacingRestore = false;
+            poseOffsetApplied = false;
+        }
     }
 
     private YBotNPCHealth FindSoftTarget()
@@ -260,7 +417,11 @@ public class YBotCombat : MonoBehaviour
                 candidate.transform.IsChildOf(transform))
                 continue;
 
-            Vector3 direction = candidate.transform.position - transform.position;
+            Vector3 targetPoint = candidateCollider.ClosestPoint(searchOrigin);
+            if ((targetPoint - searchOrigin).sqrMagnitude <= 0.0001f)
+                targetPoint = candidate.transform.position;
+
+            Vector3 direction = targetPoint - transform.position;
             direction.y = 0f;
             float distanceSquared = direction.sqrMagnitude;
             if (distanceSquared <= 0.0001f || distanceSquared > nearestDistanceSquared)
@@ -276,13 +437,68 @@ public class YBotCombat : MonoBehaviour
         return nearestTarget;
     }
 
+    private bool HasNearbyTarget()
+    {
+        float targetSearchRadiusSquared = targetSearchRadius * targetSearchRadius;
+        if (lockedAttackTarget != null)
+        {
+            Vector3 lockedTargetOffset = lockedAttackTarget.transform.position - transform.position;
+            lockedTargetOffset.y = 0f;
+            if (lockedTargetOffset.sqrMagnitude <= targetSearchRadiusSquared)
+                return true;
+        }
+
+        Vector3 searchOrigin = transform.position + Vector3.up * targetSearchHeight;
+        int targetCount = Physics.OverlapSphereNonAlloc(
+            searchOrigin,
+            targetSearchRadius,
+            attackTargetBuffer,
+            hittableLayers,
+            QueryTriggerInteraction.Ignore
+        );
+
+        for (int i = 0; i < targetCount; i++)
+        {
+            Collider candidateCollider = attackTargetBuffer[i];
+            if (candidateCollider == null)
+                continue;
+
+            YBotNPCHealth candidate = candidateCollider.GetComponentInParent<YBotNPCHealth>();
+            if (candidate == null || candidate.transform == transform ||
+                candidate.transform.IsChildOf(transform))
+                continue;
+
+            Vector3 offset = candidate.transform.position - transform.position;
+            offset.y = 0f;
+            if (offset.sqrMagnitude <= targetSearchRadiusSquared)
+                return true;
+        }
+
+        return false;
+    }
+
     private Vector3 GetPlanarForward()
     {
         Vector3 forward = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
         return forward.sqrMagnitude > 0.0001f ? forward.normalized : Vector3.forward;
     }
 
-    /// <summary>피해를 받은 NPC의 Reaction 상태를 시작한다.</summary>
+    private float GetActivePoseYawOffset()
+    {
+        if (!activeAttack.HasValue && keepFightingStance)
+            return fightingIdlePoseYawOffset;
+        if (activeAttack == AttackType.Kick)
+            return runtimeKickPoseYawOverride ?? kickPoseYawOffset;
+
+        return activePunchAnimationStep switch
+        {
+            2 => rightPunchPoseYawOffset,
+            FinalHookComboStep => hookPunchPoseYawOffset,
+            _ => combatPoseYawOffset
+        };
+    }
+
+    /// <summary>피해를 받은 NPC의 Reaction 상태를 시작</summary>
     public void ReceiveHit()
     {
         if (animator == null || !animator.isActiveAndEnabled)
@@ -297,11 +513,68 @@ public class YBotCombat : MonoBehaviour
 
     private void Update()
     {
-        if (!activeAttack.HasValue || animator == null || !animator.isActiveAndEnabled)
+        if (animator == null || !animator.isActiveAndEnabled)
             return;
 
-        int activeStateHash = activeAttack.Value == AttackType.Punch ? punchStateHash : kickStateHash;
+        if (!activeAttack.HasValue)
+        {
+            if (keepFightingStance && !HasNearbyTarget())
+            {
+                keepFightingStance = false;
+                animator.SetBool(isFightingHash, false);
+            }
+            return;
+        }
+
         AnimatorStateInfo currentState = animator.GetCurrentAnimatorStateInfo(0);
+        int currentPunchStateStep = activeAttack == AttackType.Punch
+            ? attackEndRequested
+                ? activePunchAnimationStep
+                : GetPunchComboStepForState(currentState.shortNameHash)
+            : 0;
+        if (currentPunchStateStep > 0 && currentPunchStateStep != activePunchAnimationStep)
+        {
+            activePunchAnimationStep = currentPunchStateStep;
+            attackRequestedAt = Time.time;
+            hitApplied = false;
+            damagedTargets.Clear();
+        }
+
+        if (activeAttack == AttackType.Punch && pendingComboInputs > 0 &&
+            currentPunchStateStep == punchComboStep &&
+            currentPunchStateStep < FinalHookComboStep &&
+            hitApplied && !animator.IsInTransition(0))
+        {
+            int nextComboStep = currentPunchStateStep + 1;
+            int nextStateHash = GetPunchStateHash(nextComboStep);
+            if (!animator.HasState(0, nextStateHash))
+            {
+                Debug.LogError(
+                    $"YBotCombat: 콤보 상태 '{GetPunchStateName(nextComboStep)}' 없음",
+                    animator);
+                pendingComboInputs = 0;
+                RequestAttackEnd();
+                return;
+            }
+
+            pendingComboInputs--;
+            punchComboStep = nextComboStep;
+            animator.SetInteger(punchComboStepHash, punchComboStep);
+            attackStateEntered = false;
+            attackStateRequestedAt = Time.time;
+            return;
+        }
+
+        if (activeAttack == AttackType.Punch &&
+            punchComboStep < FinalHookComboStep &&
+            Time.time - lastPunchComboInputAt >= comboSequenceTimeout && !attackEndRequested)
+        {
+            pendingComboInputs = 0;
+            RequestAttackEnd();
+            return;
+        }
+
+        int activeStateHash = GetActiveAttackStateHash();
         bool isCurrentAttack = currentState.shortNameHash == activeStateHash;
         bool isNextAttack = animator.IsInTransition(0) &&
                             animator.GetNextAnimatorStateInfo(0).shortNameHash == activeStateHash;
@@ -309,11 +582,26 @@ public class YBotCombat : MonoBehaviour
         if (isCurrentAttack || isNextAttack)
             attackStateEntered = true;
 
-        if (isCurrentAttack && !hitApplied && !pendingAttackHit.HasValue &&
-            currentState.normalizedTime >= GetHitTime(activeAttack.Value))
+        int hitComboStep = activeAttack == AttackType.Punch
+            ? currentPunchStateStep
+            : 0;
+        bool isHitState = activeAttack == AttackType.Punch
+            ? hitComboStep > 0
+            : isCurrentAttack;
+        float hitTime = activeAttack == AttackType.Punch
+            ? GetHitTime(AttackType.Punch, hitComboStep)
+            : GetHitTime(activeAttack.Value);
+        if (isHitState && !hitApplied && !pendingAttackHit.HasValue &&
+            currentState.normalizedTime >= hitTime)
+        {
             pendingAttackHit = activeAttack.Value;
+            pendingPunchComboStep = activeAttack == AttackType.Punch ? hitComboStep : 0;
+        }
 
-        if (isCurrentAttack && currentState.normalizedTime >= 1f && !attackEndRequested)
+        bool isLastPunchState = activeAttack != AttackType.Punch ||
+                                currentPunchStateStep == punchComboStep;
+        if (isCurrentAttack && isLastPunchState &&
+            currentState.normalizedTime >= 1f && !attackEndRequested)
         {
             RequestAttackEnd();
             return;
@@ -333,9 +621,19 @@ public class YBotCombat : MonoBehaviour
         }
 
         // Controller 전이가 잘못 연결되어도 공격 입력이 영구 잠금 상태로 남지 않게
-        if (!attackStateEntered && Time.time - attackRequestedAt >= attackStartTimeout)
+        if (!attackStateEntered && Time.time - attackStateRequestedAt >= attackStartTimeout)
         {
-            Debug.LogWarning("YBotCombat: 공격 상태로 전이되지 않아 Attack 파라미터를 초기화", this);
+            AnimatorStateInfo failedCurrentState = animator.GetCurrentAnimatorStateInfo(0);
+            int nextStateHash = animator.IsInTransition(0)
+                ? animator.GetNextAnimatorStateInfo(0).shortNameHash
+                : 0;
+            int comboStep = hasPunchComboStepParameter
+                ? animator.GetInteger(punchComboStepHash)
+                : 0;
+            Debug.LogWarning(
+                $"YBotCombat: 공격 상태 진입 실패. Current={failedCurrentState.shortNameHash}, " +
+                $"Next={nextStateHash}, Attack={animator.GetInteger(attackHash)}, PunchComboStep={comboStep}",
+                this);
             FinishAttack();
         }
     }
@@ -346,8 +644,10 @@ public class YBotCombat : MonoBehaviour
             return;
 
         AttackType attackType = pendingAttackHit.Value;
+        int comboStep = pendingPunchComboStep;
         pendingAttackHit = null;
-        ApplyAttackHit(attackType);
+        pendingPunchComboStep = 0;
+        ApplyAttackHit(attackType, comboStep);
     }
 
     private void RequestAttackEnd()
@@ -355,67 +655,147 @@ public class YBotCombat : MonoBehaviour
         if (animator != null && animator.isActiveAndEnabled)
         {
             animator.SetInteger(attackHash, 0);
-            animator.SetBool(isFightingHash, false);
-            if (animator.HasState(0, fightingIdleStateHash))
+            keepFightingStance = HasNearbyTarget();
+            animator.SetBool(isFightingHash, keepFightingStance);
+            if (activeAttack == AttackType.Punch)
+            {
+                animator.SetInteger(punchComboStepHash, 0);
+                pendingComboInputs = 0;
+            }
+            else if (animator.HasState(0, fightingIdleStateHash))
                 animator.CrossFadeInFixedTime(fightingIdleStateHash, attackExitBlendTime, 0);
         }
 
+        BeginFacingRestore();
         attackEndRequested = true;
         attackEndRequestedAt = Time.time;
     }
 
     private void FinishAttack()
     {
-        if (poseOffsetApplied)
-        {
-            restoreFacing = lockedAttackTarget != null
-                ? lockedAttackTarget.transform.position - transform.position
-                : attackStartFacing;
-            restoreFacing.y = 0f;
+        if (!attackEndRequested)
+            BeginFacingRestore();
 
-            if (restoreFacing.sqrMagnitude > 0.0001f)
-            {
-                restoreStartRotation = transform.rotation;
-                restoreTargetRotation = Quaternion.LookRotation(
-                    restoreFacing.normalized,
-                    Vector3.up
-                );
-                restoreStartedAt = Time.time;
-                hasPendingFacingRestore = true;
-            }
-        }
-
+        bool remainInFightingStance = attackEndRequested && keepFightingStance;
         if (animator != null && animator.isActiveAndEnabled)
         {
             animator.SetInteger(attackHash, 0);
-            animator.SetBool(isFightingHash, false);
+            animator.SetBool(isFightingHash, remainInFightingStance);
+            if (activeAttack == AttackType.Punch && hasPunchComboStepParameter)
+                animator.SetInteger(punchComboStepHash, 0);
         }
 
         activeAttack = null;
+        punchComboStep = 0;
+        activePunchAnimationStep = 0;
+        pendingComboInputs = 0;
+        keepFightingStance = remainInFightingStance;
         lockedAttackTarget = null;
         hasLockedAttackTarget = false;
         poseOffsetApplied = false;
         attackStateEntered = false;
         attackEndRequested = false;
         pendingAttackHit = null;
+        pendingPunchComboStep = 0;
+    }
+
+    private void BeginFacingRestore()
+    {
+        if (!poseOffsetApplied)
+            return;
+
+        restoreStartRotation = transform.rotation;
+        restoreTargetRotation = attackStartRotation;
+        restoreStartedAt = Time.time;
+        hasPendingFacingRestore = true;
     }
 
     private float GetHitTime(AttackType attackType)
     {
-        return attackType == AttackType.Punch ? punchHitTime : kickHitTime;
+        return GetHitTime(attackType, punchComboStep);
     }
 
-    private void ApplyAttackHit(AttackType attackType)
+    private float GetHitTime(AttackType attackType, int comboStep)
+    {
+        if (attackType == AttackType.Kick)
+            return kickHitTime;
+
+        return comboStep switch
+        {
+            2 => rightPunchHitTime,
+            FinalHookComboStep => hookPunchHitTime,
+            _ => punchHitTime
+        };
+    }
+
+    private int GetActiveAttackStateHash()
+    {
+        if (activeAttack == AttackType.Kick)
+            return kickStateHash;
+
+        if (attackEndRequested && activePunchAnimationStep > 0)
+            return GetPunchStateHash(activePunchAnimationStep);
+
+        return GetPunchStateHash(punchComboStep);
+    }
+
+    private int GetPunchStateHash(int comboStep)
+    {
+        return comboStep switch
+        {
+            2 => rightPunchStateHash,
+            FinalHookComboStep => hookPunchStateHash,
+            _ => punchStateHash
+        };
+    }
+
+    private int GetPunchComboStepForState(int stateHash)
+    {
+        if (stateHash == hookPunchStateHash)
+            return FinalHookComboStep;
+        if (stateHash == rightPunchStateHash)
+            return 2;
+        // The left-punch state is reused for combo steps 1 and 3.
+        if (stateHash == punchStateHash)
+            return punchComboStep >= 3 ? 3 : 1;
+        return 0;
+    }
+
+    private string GetPunchStateName(int comboStep)
+    {
+        return comboStep switch
+        {
+            2 => rightPunchState,
+            FinalHookComboStep => hookPunchState,
+            _ => punchState
+        };
+    }
+
+    private Transform GetPunchHitPoint(int comboStep)
+    {
+        return comboStep switch
+        {
+            2 => rightPunchHitPoint,
+            FinalHookComboStep => hookPunchHitPoint,
+            _ => punchHitPoint
+        };
+    }
+
+    private void ApplyAttackHit(AttackType attackType, int comboStep = 0)
     {
         hitApplied = true;
-        Transform hitPoint = attackType == AttackType.Punch ? punchHitPoint : kickHitPoint;
+        Transform hitPoint = attackType == AttackType.Punch
+            ? GetPunchHitPoint(comboStep)
+            : kickHitPoint;
         if (hitPoint == null)
         {
             Debug.LogError($"YBotCombat: {attackType} Hit Point가 지정되지 않았습니다.", this);
             return;
         }
 
-        float radius = attackType == AttackType.Punch ? punchHitRadius : kickHitRadius;
+        float radius = attackType == AttackType.Punch
+            ? comboStep == FinalHookComboStep ? hookPunchHitRadius : punchHitRadius
+            : kickHitRadius;
         int hitCount = Physics.OverlapSphereNonAlloc(
             hitPoint.position,
             radius,
@@ -424,6 +804,7 @@ public class YBotCombat : MonoBehaviour
             QueryTriggerInteraction.Ignore);
         float damage = attackType == AttackType.Punch ? punchDamage : kickDamage;
 
+        bool didHit = false;
         for (int i = 0; i < hitCount; i++)
         {
             Collider hitCollider = hitBuffer[i];
@@ -439,7 +820,13 @@ public class YBotCombat : MonoBehaviour
 
             Vector3 impactPoint = hitCollider.ClosestPoint(hitPoint.position);
             targetHealth.TakeDamage(damage, impactPoint, transform.forward);
+            didHit = true;
         }
+
+        // 같은 임팩트 효과음을 콤보의 모든 펀치가 실제 적중했을 때 재생한다.
+        if (didHit && attackType == AttackType.Punch &&
+            attackAudioSource != null && hookPunchHitSound != null)
+            attackAudioSource.PlayOneShot(hookPunchHitSound, hookPunchHitVolume);
     }
 
     public bool TryGetPunchIKTarget(
@@ -458,9 +845,10 @@ public class YBotCombat : MonoBehaviour
             return false;
 
         AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);
-        if (state.shortNameHash != punchStateHash ||
-            state.normalizedTime < punchHitTime - 0.18f ||
-            state.normalizedTime > punchHitTime + 0.12f)
+        float hitTime = GetHitTime(AttackType.Punch, punchComboStep);
+        if (state.shortNameHash != GetActiveAttackStateHash() ||
+            state.normalizedTime < hitTime - 0.18f ||
+            state.normalizedTime > hitTime + 0.12f)
             return false;
 
         int targetCount = Physics.OverlapSphereNonAlloc(
@@ -530,5 +918,39 @@ public class YBotCombat : MonoBehaviour
     {
         if (!animator.HasState(0, stateHash))
             Debug.LogError($"YBotCombat: Animator 상태 '{stateName}' 없음", animator);
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        Vector3 origin = transform.position + Vector3.up * targetSearchHeight;
+        Vector3 forward = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
+        if (forward.sqrMagnitude <= 0.0001f)
+            forward = Vector3.forward;
+
+        float halfAngle = targetSearchAngle * 0.5f;
+        Vector3 leftBoundary = Quaternion.AngleAxis(-halfAngle, Vector3.up) * forward;
+        Vector3 rightBoundary = Quaternion.AngleAxis(halfAngle, Vector3.up) * forward;
+
+        Gizmos.color = Color.cyan;
+        Gizmos.DrawWireSphere(origin, targetSearchRadius);
+        Gizmos.DrawLine(origin, origin + leftBoundary * targetSearchRadius);
+        Gizmos.DrawLine(origin, origin + rightBoundary * targetSearchRadius);
+
+        const int arcSegments = 24;
+        Vector3 previousPoint = origin + leftBoundary * targetSearchRadius;
+        for (int i = 1; i <= arcSegments; i++)
+        {
+            float angle = Mathf.Lerp(-halfAngle, halfAngle, (float)i / arcSegments);
+            Vector3 direction = Quaternion.AngleAxis(angle, Vector3.up) * forward;
+            Vector3 point = origin + direction * targetSearchRadius;
+            Gizmos.DrawLine(previousPoint, point);
+            previousPoint = point;
+        }
+
+        if (Application.isPlaying && lockedAttackTarget != null)
+        {
+            Gizmos.color = Color.yellow;
+            Gizmos.DrawLine(origin, lockedAttackTarget.transform.position);
+        }
     }
 }

@@ -18,6 +18,18 @@ public class YBotHandIK : MonoBehaviour
     [Tooltip("원래 손 위치에서 이 거리만큼 뒤에서 표면 방향으로 광선을 쏨")]
     [SerializeField] private float rayBackDistance = 0.5f;
 
+    [Header("Punch Combo IK")]
+    [SerializeField, Min(0.01f)] private float rightPunchMaxReach = 0.6f;
+    [SerializeField, Min(0f)] private float rightPunchSurfaceOffset = 0.09f;
+    [SerializeField] private Vector3 rightPunchRotationOffset;
+    [SerializeField, Range(0f, 1f)] private float rightPunchPositionWeight = 1f;
+    [SerializeField, Range(0f, 1f)] private float rightPunchRotationWeight;
+    [SerializeField, Min(0.01f)] private float hookPunchMaxReach = 0.6f;
+    [SerializeField, Min(0f)] private float hookPunchSurfaceOffset = 0.09f;
+    [SerializeField] private Vector3 hookPunchRotationOffset;
+    [SerializeField, Range(0f, 1f)] private float hookPunchPositionWeight = 1f;
+    [SerializeField, Range(0f, 1f)] private float hookPunchRotationWeight;
+
     [Header("Blend")]
     [Tooltip("IK 가중치가 0 <-> 1로 바뀌는 속도(초당)")]
     [SerializeField] private float blendSpeed = 6.0f;
@@ -107,6 +119,8 @@ public class YBotHandIK : MonoBehaviour
     private void UpdateHand(AvatarIKGoal goal, HandState hand, Collider surface, Vector3 rotationOffset)
     {
         float desiredWeight = 0.0f;
+        float desiredPositionWeight = positionWeight;
+        float desiredRotationWeight = rotationWeight;
         bool isLedgeContact = false;
         float ledgeDistance = float.PositiveInfinity;
 
@@ -141,16 +155,18 @@ public class YBotHandIK : MonoBehaviour
                 }
             }
         }
-        else if (combat != null && combat.PunchIKGoal == goal &&
-                 combat.TryGetPunchIKTarget(
-                     animator.GetIKPosition(goal),
-                     maxReach,
-                     handSurfaceOffset,
+        else if (TryGetPunchIKTarget(
+                     goal,
+                     rotationOffset,
                      out Vector3 punchTarget,
-                     out Quaternion punchRotation))
+                     out Quaternion punchRotation,
+                     out float punchPositionWeight,
+                     out float punchRotationWeight))
         {
             hand.position = punchTarget;
-            hand.rotation = punchRotation * Quaternion.Euler(rotationOffset);
+            hand.rotation = punchRotation;
+            desiredPositionWeight = punchPositionWeight;
+            desiredRotationWeight = punchRotationWeight;
             desiredWeight = 1.0f;
         }
         else if (climb != null && climb.IsHandIKActive)
@@ -184,14 +200,61 @@ public class YBotHandIK : MonoBehaviour
         if (hand.weight <= 0.0f)
             return;
 
-        animator.SetIKPositionWeight(goal, hand.weight * positionWeight);
+        animator.SetIKPositionWeight(goal, hand.weight * desiredPositionWeight);
         animator.SetIKPosition(goal, hand.position);
 
-        if (rotationWeight > 0.0f)
-        {
-            animator.SetIKRotationWeight(goal, hand.weight * rotationWeight);
+        animator.SetIKRotationWeight(goal, hand.weight * desiredRotationWeight);
+        if (desiredRotationWeight > 0.0f)
             animator.SetIKRotation(goal, hand.rotation);
+    }
+
+    private bool TryGetPunchIKTarget(
+        AvatarIKGoal goal,
+        Vector3 rotationOffset,
+        out Vector3 targetPosition,
+        out Quaternion targetRotation,
+        out float targetPositionWeight,
+        out float targetRotationWeight)
+    {
+        targetPosition = default;
+        targetRotation = Quaternion.identity;
+        targetPositionWeight = positionWeight;
+        targetRotationWeight = rotationWeight;
+
+        if (combat == null || !combat.IsPunchActive || combat.PunchIKGoal != goal)
+            return false;
+
+        float targetMaxReach = maxReach;
+        float targetSurfaceOffset = handSurfaceOffset;
+        Vector3 targetRotationOffset = rotationOffset;
+        switch (combat.PunchIKStep)
+        {
+            case 2:
+                targetMaxReach = rightPunchMaxReach;
+                targetSurfaceOffset = rightPunchSurfaceOffset;
+                targetRotationOffset += rightPunchRotationOffset;
+                targetPositionWeight = rightPunchPositionWeight;
+                targetRotationWeight = rightPunchRotationWeight;
+                break;
+            case 4:
+                targetMaxReach = hookPunchMaxReach;
+                targetSurfaceOffset = hookPunchSurfaceOffset;
+                targetRotationOffset += hookPunchRotationOffset;
+                targetPositionWeight = hookPunchPositionWeight;
+                targetRotationWeight = hookPunchRotationWeight;
+                break;
         }
+
+        if (!combat.TryGetPunchIKTarget(
+                animator.GetIKPosition(goal),
+                targetMaxReach,
+                targetSurfaceOffset,
+                out targetPosition,
+                out Quaternion punchRotation))
+            return false;
+
+        targetRotation = punchRotation * Quaternion.Euler(targetRotationOffset);
+        return true;
     }
 
     private void UpdateFoot(AvatarIKGoal goal, HandState foot)
