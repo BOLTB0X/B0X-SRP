@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 /// <summary>NPC 체력과 피해 처리를 제공한다.</summary>
@@ -26,6 +27,14 @@ public class YBotNPCHealth : MonoBehaviour
         hitEffectPrefab = prefab;
     }
 
+    public void ConfigureHitEffect(GameObject prefab, float lifetime, float scale, bool alignToAttack)
+    {
+        hitEffectPrefab = prefab;
+        hitEffectLifetime = Mathf.Max(0.1f, lifetime);
+        hitEffectScale = Mathf.Max(0.01f, scale);
+        alignHitEffectToAttack = alignToAttack;
+    }
+
     private void Awake()
     {
         currentHealth = maximumHealth;
@@ -39,14 +48,14 @@ public class YBotNPCHealth : MonoBehaviour
             NPCStatusHUD.Instance.UnregisterHealthBar(this);
     }
 
-    /// <summary>공격 코드에서 호출해 NPC에 피해를 준다.</summary>
+    /// <summary>공격 코드에서 호출해 NPC에 피해</summary>
     public void TakeDamage(float damage)
     {
         Vector3 defaultImpactPoint = transform.position + Vector3.up * (healthBarHeight * 0.45f);
         TakeDamage(damage, defaultImpactPoint, Vector3.forward);
     }
 
-    /// <summary>피해량과 함께 실제 타격 위치/방향을 전달한다.</summary>
+    /// <summary>피해량과 함께 실제 타격 위치/방향을 전달</summary>
     public void TakeDamage(float damage, Vector3 impactPoint, Vector3 attackDirection)
     {
         if (isDead || damage <= 0f)
@@ -62,13 +71,33 @@ public class YBotNPCHealth : MonoBehaviour
         {
             isDead = true;
             NPCGameStats.RegisterKill();
-            Destroy(gameObject);
+
+            YBotNPC npc = GetComponent<YBotNPC>();
+            YBotNPCMovement movement = GetComponent<YBotNPCMovement>();
+            if (movement != null)
+                movement.enabled = false;
+
+            CharacterController characterController = GetComponent<CharacterController>();
+            if (characterController != null)
+                characterController.enabled = false;
+
+            if (npc != null && npc.PlayDeathAnimation())
+                StartCoroutine(DestroyAfterDeathAnimation(npc));
+            else
+                Destroy(gameObject);
+
             return;
         }
 
         YBotCombat combat = GetComponent<YBotCombat>();
         if (combat != null)
             combat.ReceiveHit();
+    }
+
+    private IEnumerator DestroyAfterDeathAnimation(YBotNPC npc)
+    {
+        yield return npc.WaitForDeathAnimation();
+        Destroy(gameObject);
     }
 
     private void SpawnHitEffect(Vector3 position, Vector3 attackDirection)

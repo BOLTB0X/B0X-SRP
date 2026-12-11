@@ -11,7 +11,11 @@ public class YBotNPCSpawnerEditor : Editor
 
         YBotNPCSpawner spawner = (YBotNPCSpawner)target;
         if (changed && Application.isPlaying)
+        {
             spawner.ApplyIdleDanceSettingToSpawnedNPCs();
+            spawner.ApplyHitEffectSettingsToSpawnedNPCs();
+            spawner.ApplyKickPoseYawOffsetToPlayer();
+        }
 
         using (new EditorGUI.DisabledScope(!Application.isPlaying))
         {

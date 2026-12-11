@@ -2530,7 +2530,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a79441f348de89743a2939f4d699eac1, type: 3}
-  m_Name: 
+  m_Name: ""
   m_EditorClassIdentifier: 
   m_RenderShadows: 1
   m_RequiresDepthTextureOption: 2
@@ -2929,6 +2929,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2e779895e7295473a8da9bf623fedc9a, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1129228075}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2e779895e7295473a8da9bf623fedc9a, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1129228080}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2e779895e7295473a8da9bf623fedc9a, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1129228078}
   m_SourcePrefab: {fileID: 100100000, guid: 2e779895e7295473a8da9bf623fedc9a, type: 3}
 --- !u!1 &832575517
 GameObject:
@@ -3223,9 +3229,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::YBotCombat
   isFightingParameter: IsFighting
   attackParameter: Attack
+  punchComboStepParameter: PunchComboStep
   hitParameter: Hit
   fightingIdleState: Fighting Idle
   punchState: Punching
+  rightPunchState: Punching2
+  hookPunchState: Hook Punch
   kickState: Kicking
   reactionState: Reaction
   attackExitBlendTime: 0.2
@@ -3235,15 +3244,29 @@ MonoBehaviour:
   targetSearchHeight: 1
   targetTurnDuration: 0.25
   targetTurnSpeed: 720
-  combatPoseYawOffset: -70
-  punchDamage: 20
-  kickDamage: 30
+  comboSequenceTimeout: 2
+  hookPunchHandSide: 0
+  fightingIdlePoseYawOffset: -50
+  rightPunchPoseYawOffset: 50
+  hookPunchPoseYawOffset: 10
+  combatPoseYawOffset: -50
+  kickPoseYawOffset: -30
+  punchDamage: 5
+  kickDamage: 8
   punchHitTime: 0.42
+  rightPunchHitTime: 0.42
+  hookPunchHitTime: 0.278
   kickHitTime: 0.5
   punchHitPoint: {fileID: 0}
+  rightPunchHitPoint: {fileID: 0}
+  hookPunchHitPoint: {fileID: 0}
   kickHitPoint: {fileID: 0}
-  punchHitRadius: 0.16
-  kickHitRadius: 0.22
+  punchHitRadius: 0.2
+  hookPunchHitRadius: 0.24
+  kickHitRadius: 0.3
+  attackAudioSource: {fileID: 0}
+  hookPunchHitSound: {fileID: 8300000, guid: 19717d02203f349ea9e374d37dfe18f2, type: 3}
+  hookPunchHitVolume: 0.662
   hittableLayers:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -3264,6 +3287,16 @@ MonoBehaviour:
   heightMargin: 0.15
   maxReach: 0.6
   rayBackDistance: 0.5
+  rightPunchMaxReach: 0.6
+  rightPunchSurfaceOffset: 0.09
+  rightPunchRotationOffset: {x: 0, y: 0, z: 0}
+  rightPunchPositionWeight: 1
+  rightPunchRotationWeight: 0
+  hookPunchMaxReach: 0.6
+  hookPunchSurfaceOffset: 0.09
+  hookPunchRotationOffset: {x: 0, y: 0, z: 0}
+  hookPunchPositionWeight: 0.28
+  hookPunchRotationWeight: 0.2
   blendSpeed: 6
   positionWeight: 1
   rotationWeight: 0
@@ -3272,6 +3305,122 @@ MonoBehaviour:
   useWallFootIK: 1
   footSurfaceOffset: 0.2
   footMaxReach: 0.65
+--- !u!114 &1129228078
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1129228062}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbc6e48a009794b579a81acb6ad59507, type: 3}
+  m_Name: ""
+  m_EditorClassIdentifier: Assembly-CSharp::YBotFootstepAudio
+  audioSource: {fileID: 1129228080}
+  walkingSound: {fileID: 8300000, guid: 7dfa2bce4d04e4b18ae55cffee405dc1, type: 3}
+  runningSound: {fileID: 8300000, guid: 89229517040d74d0e86dfd079a460fe2, type: 3}
+  landingSound: {fileID: 8300000, guid: a050c4b2377584e79b8cf0edf980ad26, type: 3}
+  volume: 0.8
+  landingVolume: 0.8
+  fadeDuration: 0.2
+--- !u!82 &1129228080
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1129228062}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &1338289586
 GameObject:
   m_ObjectHideFlags: 0
@@ -5625,6 +5774,11 @@ MonoBehaviour:
   greenMaterial: {fileID: 2100000, guid: 6accd0c22d5c5412fbbd60df5eec9a42, type: 2}
   redMaterial: {fileID: 2100000, guid: 24477a5a800d748a5bb2608dc5cb8c06, type: 2}
   hitEffectPrefab: {fileID: 5238538877814813142, guid: 47096eff328e11a418ace7db2d72aa97, type: 3}
+  hitEffectLifetime: 10
+  hitEffectScale: 3
+  alignHitEffectToAttack: 0
+  overridePlayerKickPoseYawOffset: 0
+  kickPoseYawOffset: -70
   overrideIdleDanceSetting: 1
   idleDanceEnabled: 0
   columns: 10

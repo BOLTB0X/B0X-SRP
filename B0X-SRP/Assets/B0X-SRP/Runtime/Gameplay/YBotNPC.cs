@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 /// <summary>NPC가 사용할 기본 동작 타입</summary>
@@ -26,9 +27,11 @@ public class YBotNPC : MonoBehaviour
     };
     [SerializeField] private string walkState = "Walking";
     [SerializeField] private string runState = "Running";
+    [SerializeField] private string deathState = "Death";
 
     private string selectedIdleDanceState;
     private bool wasReacting;
+    private bool isDead;
 
     public YBotNPCType Type => npcType;
 
@@ -67,7 +70,7 @@ public class YBotNPC : MonoBehaviour
 
     private void Update()
     {
-        if (combat == null)
+        if (isDead || combat == null)
             return;
 
         bool isReacting = combat.IsReacting;
@@ -75,6 +78,54 @@ public class YBotNPC : MonoBehaviour
             PlayTypeAnimation();
 
         wasReacting = isReacting;
+    }
+
+    public bool PlayDeathAnimation()
+    {
+        isDead = true;
+        if (animator == null || !animator.isActiveAndEnabled)
+        {
+            Debug.LogError("YBotNPC: Death 애니메이션을 재생할 Animator가 없습니다.", this);
+            return false;
+        }
+
+        return PlayState(deathState);
+    }
+
+    public IEnumerator WaitForDeathAnimation()
+    {
+        int deathStateHash = Animator.StringToHash(deathState);
+        const float stateEntryTimeout = 1f;
+        float elapsed = 0f;
+        AnimatorStateInfo state = default;
+
+        while (elapsed < stateEntryTimeout)
+        {
+            if (animator == null || !animator.isActiveAndEnabled)
+                yield break;
+
+            state = animator.GetCurrentAnimatorStateInfo(0);
+            if (state.shortNameHash == deathStateHash)
+                break;
+
+            elapsed += Time.deltaTime;
+            yield return null;
+        }
+
+        if (state.shortNameHash != deathStateHash)
+        {
+            Debug.LogWarning($"YBotNPC: Death 상태 '{deathState}'에 진입하지 못해 NPC를 제거합니다.", this);
+            yield break;
+        }
+
+        while (state.shortNameHash == deathStateHash && state.normalizedTime < 1f)
+        {
+            yield return null;
+            if (animator == null || !animator.isActiveAndEnabled)
+                yield break;
+
+            state = animator.GetCurrentAnimatorStateInfo(0);
+        }
     }
 
     /// <summary>스포너가 생성 후 타입을 바꿀 때 사용.</summary>
@@ -97,6 +148,9 @@ public class YBotNPC : MonoBehaviour
 
     private void PlayTypeAnimation()
     {
+        if (isDead)
+            return;
+
         if (animator == null)
         {
             Debug.LogError("YBotNPC: 자식 오브젝트에서 Animator를 찾지 못함.", this);

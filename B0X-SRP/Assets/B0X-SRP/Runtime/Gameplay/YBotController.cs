@@ -27,6 +27,7 @@ public class YBotController : MonoBehaviour
     private YBotPush push;
     private YBotClimb climb;
     private YBotCombat combat;
+    private YBotFootstepAudio footstepAudio;
     private ThirdPersonCamera thirdPersonCamera;
 
     private void Awake()
@@ -39,6 +40,7 @@ public class YBotController : MonoBehaviour
         push = GetOrAdd<YBotPush>();
         climb = GetOrAdd<YBotClimb>();
         combat = GetOrAdd<YBotCombat>();
+        footstepAudio = GetOrAdd<YBotFootstepAudio>();
 
         if (animator == null)
             animator = GetComponentInChildren<Animator>();
@@ -46,10 +48,10 @@ public class YBotController : MonoBehaviour
         EnsureHandIK();
 
         movement.Initialize(characterController, animator);
-        jump.Initialize(animator, movement);
+        jump.Initialize(animator, movement, footstepAudio);
         sit.Initialize(animator);
         push.Initialize(animator, characterController);
-        climb.Initialize(characterController, animator, push, movement);
+        climb.Initialize(characterController, animator, push, movement, footstepAudio);
         combat.Initialize(animator);
     }
 
@@ -199,7 +201,10 @@ public class YBotController : MonoBehaviour
         else
             movement.Tick(inputDirection, hasMoveInput, isRunning, grounded, moveMode);
 
+        jump.PollLanding();
         combat.TickSoftTargeting(hasMoveInput);
+        bool locomotionActive = hasMoveInput && !combat.IsBusy && !sit.IsActive && !climbOwnsMovement;
+        footstepAudio.Tick(locomotionActive, isRunning, grounded);
     }
 
     /// <summary>

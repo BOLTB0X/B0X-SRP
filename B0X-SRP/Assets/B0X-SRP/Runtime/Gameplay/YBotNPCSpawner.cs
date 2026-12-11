@@ -22,7 +22,19 @@ public class YBotNPCSpawner : MonoBehaviour
     [SerializeField] private Material redMaterial;
 
     [Header("Combat Effects")]
+    [Tooltip("피격 시 생성할 효과 프리팹")]
     [SerializeField] private GameObject hitEffectPrefab;
+    [Tooltip("피격 효과가 자동 제거될 때까지의 시간")]
+    [SerializeField, Min(0.1f)] private float hitEffectLifetime = 3f;
+    [Tooltip("피격 효과 프리팹 크기에 곱할 배율")]
+    [SerializeField, Min(0.01f)] private float hitEffectScale = 1f;
+    [Tooltip("켜면 공격 방향에 맞춰 피격 효과를 회전")]
+    [SerializeField] private bool alignHitEffectToAttack;
+
+    [Header("Player Combat Pose")]
+    [SerializeField] private bool overridePlayerKickPoseYawOffset;
+    [Tooltip("오버라이드가 켜져 있을 때만 적용됩니다. 끄면 YBotCombat에 저장된 킥 각도를 사용합니다.")]
+    [SerializeField, Range(-180f, 180f)] private float kickPoseYawOffset;
 
     [Header("NPC Animation Overrides")]
     [SerializeField] private bool overrideIdleDanceSetting = true;
@@ -45,6 +57,8 @@ public class YBotNPCSpawner : MonoBehaviour
     {
         if (spawnOnStart)
             SpawnNPCs();
+        else
+            ApplyKickPoseYawOffsetToPlayer();
     }
 
     public void SpawnNPCs()
@@ -55,6 +69,7 @@ public class YBotNPCSpawner : MonoBehaviour
             return;
         }
 
+        ApplyKickPoseYawOffsetToPlayer();
         RemoveDestroyedNPCs();
         if (spawnedNpcs.Count > 0)
         {
@@ -105,7 +120,11 @@ public class YBotNPCSpawner : MonoBehaviour
             YBotNPCHealth health = npc.GetComponent<YBotNPCHealth>();
             if (health == null)
                 health = npc.gameObject.AddComponent<YBotNPCHealth>();
-            health.SetHitEffectPrefab(hitEffectPrefab);
+            health.ConfigureHitEffect(
+                hitEffectPrefab,
+                hitEffectLifetime,
+                hitEffectScale,
+                alignHitEffectToAttack);
             NPCGameStats.RegisterSpawn();
         }
     }
@@ -135,6 +154,54 @@ public class YBotNPCSpawner : MonoBehaviour
         RemoveDestroyedNPCs();
         foreach (YBotNPC npc in spawnedNpcs)
             npc.SetIdleDanceEnabled(idleDanceEnabled);
+    }
+
+    public void ApplyHitEffectSettingsToSpawnedNPCs()
+    {
+        if (!Application.isPlaying)
+            return;
+
+        RemoveDestroyedNPCs();
+        foreach (YBotNPC npc in spawnedNpcs)
+        {
+            YBotNPCHealth health = npc.GetComponent<YBotNPCHealth>();
+            if (health != null)
+            {
+                health.ConfigureHitEffect(
+                    hitEffectPrefab,
+                    hitEffectLifetime,
+                    hitEffectScale,
+                    alignHitEffectToAttack);
+            }
+        }
+    }
+
+    public void ApplyKickPoseYawOffsetToPlayer()
+    {
+        if (!Application.isPlaying)
+            return;
+
+        YBotController playerController = FindAnyObjectByType<YBotController>();
+        if (playerController == null)
+        {
+            if (!overridePlayerKickPoseYawOffset)
+                return;
+
+            Debug.LogWarning("YBotNPCSpawner: 킥 각도를 적용할 YBotController를 찾지 못했습니다.", this);
+            return;
+        }
+
+        YBotCombat combat = playerController.GetComponent<YBotCombat>();
+        if (combat == null)
+        {
+            Debug.LogError("YBotNPCSpawner: YBotController에 YBotCombat이 없습니다.", playerController);
+            return;
+        }
+
+        if (overridePlayerKickPoseYawOffset)
+            combat.SetKickPoseYawOffset(kickPoseYawOffset);
+        else
+            combat.ClearKickPoseYawOffsetOverride();
     }
 
     private void RemoveDestroyedNPCs()
