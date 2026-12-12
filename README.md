@@ -132,6 +132,8 @@
 
 - [오늘코딩:유니티 애니메이션 총정리 2편 - 트랜지션과 파라미터 설명](https://www.youtube.com/watch?v=dLomdF5Z0DU)
 
+- [daekyoulibrary: Charon 7 무기기본 3타 콤보 공격 구현하기](https://daekyoulibrary.tistory.com/entry/Charon-7-%EB%AC%B4%EA%B8%B0-%EA%B8%B0%EB%B3%B8-3%ED%83%80-%EC%BD%A4%EB%B3%B4-%EA%B3%B5%EA%B2%A9-%EA%B5%AC%ED%98%84%ED%95%98%EA%B8%B0-feat-%EC%83%81%ED%83%9C-%ED%8C%A8%ED%84%B4)
+
 ---
 
 ## Source
@@ -148,5 +150,6 @@
 
 - [Fire texture Source - pngtre(Dynamic Fire Flame In Mid Moti With Glowing Heat Effect)](https://pngtree.com/freepng/dynamic-fire-flame-in-mid-moti-with-glowing-heat-effect_21122464.html)
 
+- [효과음 Jump, Run, Walk, Hit](https://pixabay.com/ko/)
 
 - [Smoke texture Source - johnstejskal: How to create realistic smoke in Unity](https://johnstejskal.com/wp/how-to-create-realistic-smoke-in-unity/)
