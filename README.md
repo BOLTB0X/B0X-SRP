@@ -150,6 +150,8 @@
 
 - [Fire texture Source - pngtre(Dynamic Fire Flame In Mid Moti With Glowing Heat Effect)](https://pngtree.com/freepng/dynamic-fire-flame-in-mid-moti-with-glowing-heat-effect_21122464.html)
 
+- [Matthew Guz - hit effects](https://assetstore.unity.com/packages/vfx/particles/hit-effects-free-284613?locale=ko-KR&srsltid=AY6E9602IB3j5J8-3kBAmtqf7sdYIaJ7aJQHpDc6L2FSYEfPzv56vuQR)
+
 - [효과음 Jump, Run, Walk, Hit](https://pixabay.com/ko/)
 
 - [Smoke texture Source - johnstejskal: How to create realistic smoke in Unity](https://johnstejskal.com/wp/how-to-create-realistic-smoke-in-unity/)
