@@ -30,6 +30,7 @@ public class YBotNPC : MonoBehaviour
     [SerializeField] private string fightingIdleState = "Fighting Idle";
     [SerializeField] private string deathState = "Death";
     [SerializeField] private string isFightingParameter = "IsFighting";
+    [SerializeField, Min(0f)] private float stateTransitionDuration = 0.18f;
 
     private string selectedIdleDanceState;
     private bool wasReacting;
@@ -47,6 +48,20 @@ public class YBotNPC : MonoBehaviour
         if (animator != null)
             animator.SetBool(Animator.StringToHash(isFightingParameter), enabled);
         PlayTypeAnimation();
+    }
+
+    public void PlayFightingIdle()
+    {
+        fightingIdle = true;
+        if (isDead || animator == null)
+            return;
+
+        if (animator.HasState(0, Animator.StringToHash(fightingIdleState)))
+            animator.CrossFade(
+                Animator.StringToHash(fightingIdleState),
+                stateTransitionDuration,
+                0,
+                0f);
     }
 
     public void SetIdleDanceEnabled(bool enabled)
@@ -179,7 +194,7 @@ public class YBotNPC : MonoBehaviour
 
         if (fightingIdle)
         {
-            if (!TryPlayState(fightingIdleState))
+            if (!TryCrossFadeState(fightingIdleState))
                 Debug.LogError($"YBotNPC: Fighting Idle 상태 '{fightingIdleState}'를 찾지 못했습니다.", animator);
             return;
         }
@@ -190,7 +205,7 @@ public class YBotNPC : MonoBehaviour
             {
                 // Existing prefabs may still serialize the old "Idle" value.
                 // This controller's actual state is named lowercase "idle".
-                if (!TryPlayState(defaultIdleState) && !TryPlayState("idle"))
+                if (!TryCrossFadeState(defaultIdleState) && !TryCrossFadeState("idle"))
                     Debug.LogError("YBotNPC: 기본 idle 상태를 찾지 못했습니다. Animator의 실제 상태 이름을 확인하세요.", animator);
                 return;
             }
@@ -201,11 +216,11 @@ public class YBotNPC : MonoBehaviour
                 return;
             }
 
-            PlayState(selectedIdleDanceState);
+            CrossFadeState(selectedIdleDanceState);
             return;
         }
 
-        PlayState(npcType == YBotNPCType.Walk ? walkState : runState);
+        CrossFadeState(npcType == YBotNPCType.Walk ? walkState : runState);
     }
 
     private bool PlayState(string statePath)
@@ -217,6 +232,25 @@ public class YBotNPC : MonoBehaviour
         }
 
         return true;
+    }
+
+    private bool TryCrossFadeState(string statePath)
+    {
+        if (string.IsNullOrWhiteSpace(statePath))
+            return false;
+
+        int stateHash = Animator.StringToHash(statePath);
+        if (!animator.HasState(0, stateHash))
+            return false;
+
+        animator.CrossFade(stateHash, stateTransitionDuration, 0, 0f);
+        return true;
+    }
+
+    private void CrossFadeState(string statePath)
+    {
+        if (!TryCrossFadeState(statePath))
+            Debug.LogError($"YBotNPC: Animator 상태 '{statePath}'를 찾지 못함", animator);
     }
 
     private bool TryPlayState(string statePath)

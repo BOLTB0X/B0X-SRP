@@ -139,6 +139,9 @@ public class YBotController : MonoBehaviour
         bool sitPressed = Input.GetKeyDown(sitKey);
         bool punchPressed = Input.GetKeyDown(KeyCode.Q);
         bool kickPressed = Input.GetKeyDown(KeyCode.W);
+        bool hurricaneKickHeld = Input.GetKey(KeyCode.E);
+        bool hurricaneKickPressed = Input.GetKeyDown(KeyCode.E);
+        combat.SetHurricaneKickHeld(hurricaneKickHeld);
 
         // isGrounded는 직전 Move 결과이므로 프레임 시작 시 한 번만 읽음
         bool grounded = movement.IsGrounded;
@@ -169,7 +172,9 @@ public class YBotController : MonoBehaviour
         if (grounded && !jump.IsActive && !sit.IsActive && !push.IsActive &&
             !climb.IsActive && !climbOwnsMovement)
         {
-            if (punchPressed)
+            if (hurricaneKickPressed)
+                combat.TryAttack(YBotCombat.AttackType.HurricaneKick);
+            else if (punchPressed)
                 combat.TryAttack(YBotCombat.AttackType.Punch);
             else if (kickPressed)
                 combat.TryAttack(YBotCombat.AttackType.Kick);

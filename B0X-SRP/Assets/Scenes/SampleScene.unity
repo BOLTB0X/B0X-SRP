@@ -3236,6 +3236,7 @@ MonoBehaviour:
   rightPunchState: Punching2
   hookPunchState: Hook Punch
   kickState: Kicking
+  hurricaneKickState: Hurricane Kick
   reactionState: Reaction
   attackExitBlendTime: 0.2
   punchHandSide: 1
@@ -3257,13 +3258,16 @@ MonoBehaviour:
   rightPunchHitTime: 0.42
   hookPunchHitTime: 0.278
   kickHitTime: 0.5
+  hurricaneKickHitTime: 0.35
   punchHitPoint: {fileID: 0}
   rightPunchHitPoint: {fileID: 0}
   hookPunchHitPoint: {fileID: 0}
   kickHitPoint: {fileID: 0}
+  hurricaneKickHitPoint: {fileID: 0}
   punchHitRadius: 0.2
   hookPunchHitRadius: 0.24
   kickHitRadius: 0.3
+  hurricaneKickHitRadius: 0.42
   attackAudioSource: {fileID: 0}
   hookPunchHitSound: {fileID: 8300000, guid: 19717d02203f349ea9e374d37dfe18f2, type: 3}
   hookPunchHitVolume: 0.662
@@ -5768,8 +5772,10 @@ MonoBehaviour:
   walkPrefab: {fileID: 1140608676833400372, guid: 6014d16587ce04141afb659101d63840, type: 3}
   runPrefab: {fileID: 4128182545820144292, guid: 24d3e2038c8db4ac9b4ecc12ecdc154d, type: 3}
   idleCount: 1
-  walkCount: 10
-  runCount: 5
+  walkCount: 2
+  runCount: 0
+  attackStartRange: 1.8
+  attackHitReach: 2.1
   blueMaterial: {fileID: 2100000, guid: 1f1a8c600244b4cff941fdf03a526dac, type: 2}
   greenMaterial: {fileID: 2100000, guid: 6accd0c22d5c5412fbbd60df5eec9a42, type: 2}
   redMaterial: {fileID: 2100000, guid: 24477a5a800d748a5bb2608dc5cb8c06, type: 2}
