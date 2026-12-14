@@ -114,6 +114,8 @@ public class YBotNPCSpawner : MonoBehaviour
             YBotNPC npc = Instantiate(prefabs[i], worldPosition, spawnRotation, transform);
             spawnedNpcs.Add(npc);
             npc.name = $"{prefabs[i].name}_{i + 1:00}";
+            if (npc.GetComponent<YBotNPCAttackAI>() == null)
+                npc.gameObject.AddComponent<YBotNPCAttackAI>();
             if (overrideIdleDanceSetting)
                 npc.SetIdleDanceEnabled(idleDanceEnabled);
             ApplyMaterial(npc, materials[i]);

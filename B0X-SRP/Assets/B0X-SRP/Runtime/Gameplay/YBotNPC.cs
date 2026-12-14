@@ -27,13 +27,27 @@ public class YBotNPC : MonoBehaviour
     };
     [SerializeField] private string walkState = "Walking";
     [SerializeField] private string runState = "Running";
+    [SerializeField] private string fightingIdleState = "Fighting Idle";
     [SerializeField] private string deathState = "Death";
+    [SerializeField] private string isFightingParameter = "IsFighting";
 
     private string selectedIdleDanceState;
     private bool wasReacting;
     private bool isDead;
+    private bool fightingIdle;
 
     public YBotNPCType Type => npcType;
+
+    public void SetFightingIdle(bool enabled)
+    {
+        if (fightingIdle == enabled)
+            return;
+
+        fightingIdle = enabled;
+        if (animator != null)
+            animator.SetBool(Animator.StringToHash(isFightingParameter), enabled);
+        PlayTypeAnimation();
+    }
 
     public void SetIdleDanceEnabled(bool enabled)
     {
@@ -160,6 +174,13 @@ public class YBotNPC : MonoBehaviour
         if (animator.runtimeAnimatorController == null)
         {
             Debug.LogError("YBotNPC: Animator Controller가 할당되지 않음", animator);
+            return;
+        }
+
+        if (fightingIdle)
+        {
+            if (!TryPlayState(fightingIdleState))
+                Debug.LogError($"YBotNPC: Fighting Idle 상태 '{fightingIdleState}'를 찾지 못했습니다.", animator);
             return;
         }
 

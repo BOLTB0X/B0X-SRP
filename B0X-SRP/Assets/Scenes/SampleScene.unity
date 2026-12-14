@@ -2530,7 +2530,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a79441f348de89743a2939f4d699eac1, type: 3}
-  m_Name: ""
+  m_Name: 
   m_EditorClassIdentifier: 
   m_RenderShadows: 1
   m_RequiresDepthTextureOption: 2
@@ -3315,7 +3315,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bbc6e48a009794b579a81acb6ad59507, type: 3}
-  m_Name: ""
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::YBotFootstepAudio
   audioSource: {fileID: 1129228080}
   walkingSound: {fileID: 8300000, guid: 7dfa2bce4d04e4b18ae55cffee405dc1, type: 3}
@@ -5768,8 +5768,8 @@ MonoBehaviour:
   walkPrefab: {fileID: 1140608676833400372, guid: 6014d16587ce04141afb659101d63840, type: 3}
   runPrefab: {fileID: 4128182545820144292, guid: 24d3e2038c8db4ac9b4ecc12ecdc154d, type: 3}
   idleCount: 1
-  walkCount: 0
-  runCount: 0
+  walkCount: 10
+  runCount: 5
   blueMaterial: {fileID: 2100000, guid: 1f1a8c600244b4cff941fdf03a526dac, type: 2}
   greenMaterial: {fileID: 2100000, guid: 6accd0c22d5c5412fbbd60df5eec9a42, type: 2}
   redMaterial: {fileID: 2100000, guid: 24477a5a800d748a5bb2608dc5cb8c06, type: 2}

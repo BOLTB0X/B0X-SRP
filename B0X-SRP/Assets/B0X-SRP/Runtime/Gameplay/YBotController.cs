@@ -28,6 +28,7 @@ public class YBotController : MonoBehaviour
     private YBotClimb climb;
     private YBotCombat combat;
     private YBotFootstepAudio footstepAudio;
+    private YBotPlayerHealth playerHealth;
     private ThirdPersonCamera thirdPersonCamera;
 
     private void Awake()
@@ -41,6 +42,8 @@ public class YBotController : MonoBehaviour
         climb = GetOrAdd<YBotClimb>();
         combat = GetOrAdd<YBotCombat>();
         footstepAudio = GetOrAdd<YBotFootstepAudio>();
+        playerHealth = GetOrAdd<YBotPlayerHealth>();
+        NPCStatusHUD.Instance?.RegisterPlayerHealth(playerHealth);
 
         if (animator == null)
             animator = GetComponentInChildren<Animator>();
