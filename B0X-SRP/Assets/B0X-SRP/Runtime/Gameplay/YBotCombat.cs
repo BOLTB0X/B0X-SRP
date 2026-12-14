@@ -122,6 +122,7 @@ public class YBotCombat : MonoBehaviour
     private bool poseOffsetApplied;
     private bool hasPendingFacingRestore;
     private bool hurricaneKickHeld;
+    private int hurricaneKickLoopCount;
     private YBotNPCHealth lockedAttackTarget;
     private Vector3 attackStartFacing;
     private Quaternion attackStartRotation;
@@ -321,6 +322,7 @@ public class YBotCombat : MonoBehaviour
         attackStateEntered = false;
         attackEndRequested = false;
         hitApplied = false;
+        hurricaneKickLoopCount = 0;
         pendingAttackHit = null;
         pendingPunchComboStep = 0;
         damagedTargets.Clear();
@@ -624,8 +626,22 @@ public class YBotCombat : MonoBehaviour
         float hitTime = activeAttack == AttackType.Punch
             ? GetHitTime(AttackType.Punch, hitComboStep)
             : GetHitTime(activeAttack.Value);
+        if (activeAttack == AttackType.HurricaneKick && isCurrentAttack)
+        {
+            int loopCount = Mathf.FloorToInt(currentState.normalizedTime);
+            if (loopCount != hurricaneKickLoopCount)
+            {
+                hurricaneKickLoopCount = loopCount;
+                hitApplied = false;
+                damagedTargets.Clear();
+            }
+        }
+
+        float normalizedHitTime = activeAttack == AttackType.HurricaneKick
+            ? Mathf.Repeat(currentState.normalizedTime, 1f)
+            : currentState.normalizedTime;
         if (isHitState && !hitApplied && !pendingAttackHit.HasValue &&
-            currentState.normalizedTime >= hitTime)
+            normalizedHitTime >= hitTime)
         {
             pendingAttackHit = activeAttack.Value;
             pendingPunchComboStep = activeAttack == AttackType.Punch ? hitComboStep : 0;
@@ -633,16 +649,6 @@ public class YBotCombat : MonoBehaviour
 
         bool isLastPunchState = activeAttack != AttackType.Punch ||
                                 currentPunchStateStep == punchComboStep;
-        if (activeAttack == AttackType.HurricaneKick &&
-            isCurrentAttack &&
-            hurricaneKickHeld &&
-            currentState.normalizedTime >= 0.95f)
-        {
-            hitApplied = false;
-            damagedTargets.Clear();
-            animator.CrossFadeInFixedTime(hurricaneKickStateHash, 0.05f, 0, 0f);
-            return;
-        }
         if (isCurrentAttack && isLastPunchState &&
             currentState.normalizedTime >= 1f && !attackEndRequested)
         {
