@@ -2530,7 +2530,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a79441f348de89743a2939f4d699eac1, type: 3}
-  m_Name: ""
+  m_Name: 
   m_EditorClassIdentifier: 
   m_RenderShadows: 1
   m_RequiresDepthTextureOption: 2
@@ -3236,8 +3236,10 @@ MonoBehaviour:
   rightPunchState: Punching2
   hookPunchState: Hook Punch
   kickState: Kicking
+  hurricaneKickState: Hurricane Kick
   reactionState: Reaction
   attackExitBlendTime: 0.2
+  hurricaneKickRotationPerCycle: 720
   punchHandSide: 1
   targetSearchRadius: 2.5
   targetSearchAngle: 100
@@ -3253,20 +3255,28 @@ MonoBehaviour:
   kickPoseYawOffset: -30
   punchDamage: 5
   kickDamage: 8
+  hurricaneKickDamage: 10
   punchHitTime: 0.42
   rightPunchHitTime: 0.42
   hookPunchHitTime: 0.278
   kickHitTime: 0.5
+  hurricaneKickHitTime: 0.35
   punchHitPoint: {fileID: 0}
   rightPunchHitPoint: {fileID: 0}
   hookPunchHitPoint: {fileID: 0}
   kickHitPoint: {fileID: 0}
+  hurricaneKickHitPoint: {fileID: 0}
   punchHitRadius: 0.2
   hookPunchHitRadius: 0.24
   kickHitRadius: 0.3
+  hurricaneKickHitRadius: 0.42
   attackAudioSource: {fileID: 0}
   hookPunchHitSound: {fileID: 8300000, guid: 19717d02203f349ea9e374d37dfe18f2, type: 3}
   hookPunchHitVolume: 0.662
+  kickHitSound: {fileID: 8300000, guid: a050c4b2377584e79b8cf0edf980ad26, type: 3}
+  kickHitVolume: 0.8
+  incomingHitSound: {fileID: 8300000, guid: 19717d02203f349ea9e374d37dfe18f2, type: 3}
+  incomingHitVolume: 0.3
   hittableLayers:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -3315,7 +3325,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bbc6e48a009794b579a81acb6ad59507, type: 3}
-  m_Name: ""
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::YBotFootstepAudio
   audioSource: {fileID: 1129228080}
   walkingSound: {fileID: 8300000, guid: 7dfa2bce4d04e4b18ae55cffee405dc1, type: 3}
@@ -5768,8 +5778,10 @@ MonoBehaviour:
   walkPrefab: {fileID: 1140608676833400372, guid: 6014d16587ce04141afb659101d63840, type: 3}
   runPrefab: {fileID: 4128182545820144292, guid: 24d3e2038c8db4ac9b4ecc12ecdc154d, type: 3}
   idleCount: 1
-  walkCount: 0
+  walkCount: 2
   runCount: 0
+  attackStartRange: 1.8
+  attackHitReach: 2.1
   blueMaterial: {fileID: 2100000, guid: 1f1a8c600244b4cff941fdf03a526dac, type: 2}
   greenMaterial: {fileID: 2100000, guid: 6accd0c22d5c5412fbbd60df5eec9a42, type: 2}
   redMaterial: {fileID: 2100000, guid: 24477a5a800d748a5bb2608dc5cb8c06, type: 2}
@@ -6465,6 +6477,57 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!1 &1956027694
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1956027695}
+  - component: {fileID: 1956027696}
+  m_Layer: 0
+  m_Name: ServerClient
+  m_TagString: Network
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1956027695
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1956027694}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.23201, y: 1.51249, z: -2.296}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1956027696
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1956027694}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 80e8c83d132e4aa0b59e7bd4022d734d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::B0XServerClient
+  host: 127.0.0.1
+  port: 5050
+  sendPunchOnK: 1
+  serverHealth: 0
+  onServerHealthChanged:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -6481,3 +6544,4 @@ SceneRoots:
   - {fileID: 1891868413}
   - {fileID: 1701500801}
   - {fileID: 1341607593}
+  - {fileID: 1956027695}

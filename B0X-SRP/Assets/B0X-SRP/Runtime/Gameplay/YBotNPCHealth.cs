@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 
@@ -16,11 +17,21 @@ public class YBotNPCHealth : MonoBehaviour
 
     private float currentHealth;
     private bool isDead;
+    private string networkId;
 
     public float CurrentHealth => currentHealth;
     public float MaximumHealth => maximumHealth;
     public float HealthRatio => maximumHealth > 0f ? currentHealth / maximumHealth : 0f;
     public float HealthBarHeight => healthBarHeight;
+    public string NetworkId
+    {
+        get
+        {
+            if (string.IsNullOrEmpty(networkId))
+                networkId = Guid.NewGuid().ToString("N");
+            return networkId;
+        }
+    }
 
     public void SetHitEffectPrefab(GameObject prefab)
     {
@@ -61,9 +72,26 @@ public class YBotNPCHealth : MonoBehaviour
         if (isDead || damage <= 0f)
             return;
 
+        ApplyHealthResult(currentHealth - damage, impactPoint, attackDirection);
+    }
+
+    /// <summary>서버가 계산한 절대 체력을 적용한다. 서버 판정 응답을 받은 뒤 호출한다.</summary>
+    public void ApplyServerHealth(float authoritativeHealth, Vector3 impactPoint, Vector3 attackDirection)
+    {
+        if (isDead || authoritativeHealth >= currentHealth)
+            return;
+
+        ApplyHealthResult(authoritativeHealth, impactPoint, attackDirection);
+    }
+
+    private void ApplyHealthResult(float newHealth, Vector3 impactPoint, Vector3 attackDirection)
+    {
+        if (isDead)
+            return;
+
         SpawnHitEffect(impactPoint, attackDirection);
 
-        currentHealth = Mathf.Max(0f, currentHealth - damage);
+        currentHealth = Mathf.Clamp(newHealth, 0f, maximumHealth);
         if (NPCStatusHUD.Instance != null)
             NPCStatusHUD.Instance.UpdateHealthBar(this);
 

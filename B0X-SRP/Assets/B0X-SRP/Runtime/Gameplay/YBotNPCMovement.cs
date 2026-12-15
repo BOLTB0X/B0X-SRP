@@ -32,6 +32,9 @@ public class YBotNPCMovement : MonoBehaviour
     private Vector3 desiredDirection;
     private float nextWanderTime;
     private float avoidanceTimer;
+    private Transform chaseTarget;
+    private float chaseStopDistance;
+    private bool movementPaused;
     private readonly RaycastHit[] obstacleHitBuffer = new RaycastHit[8];
 
     private void Awake()
@@ -53,6 +56,34 @@ public class YBotNPCMovement : MonoBehaviour
             moveDirection = Vector3.forward;
         desiredDirection = moveDirection;
         ScheduleNextWander();
+    }
+
+    public void SetChaseTarget(Transform target, float stopDistance)
+    {
+        chaseTarget = target;
+        chaseStopDistance = Mathf.Max(0f, stopDistance);
+    }
+
+    public void ClearChaseTarget()
+    {
+        chaseTarget = null;
+    }
+
+    public void SetMovementPaused(bool paused)
+    {
+        movementPaused = paused;
+        if (paused)
+            desiredDirection = moveDirection;
+    }
+
+    public bool IsInChaseRange()
+    {
+        if (chaseTarget == null)
+            return false;
+
+        Vector3 flatOffset = chaseTarget.position - transform.position;
+        flatOffset.y = 0f;
+        return flatOffset.magnitude <= chaseStopDistance;
     }
 
     private void Update()
@@ -97,8 +128,46 @@ public class YBotNPCMovement : MonoBehaviour
 
     private Vector3 UpdateWanderAndAvoidance(float deltaTime)
     {
+        if (movementPaused)
+            return Vector3.zero;
+
         if (npc.Type == YBotNPCType.Idle)
             return Vector3.zero;
+
+        if (chaseTarget != null)
+        {
+            Vector3 toTarget = chaseTarget.position - transform.position;
+            toTarget.y = 0f;
+            float distance = toTarget.magnitude;
+            if (distance <= chaseStopDistance)
+                return Vector3.zero;
+
+            Vector3 targetDirection = toTarget.normalized;
+            if (TryFindObstacle(targetDirection, out RaycastHit nearestHit))
+            {
+                Vector3 leftDirection = Quaternion.AngleAxis(-avoidanceTurnAngle, Vector3.up) * targetDirection;
+                Vector3 rightDirection = Quaternion.AngleAxis(avoidanceTurnAngle, Vector3.up) * targetDirection;
+                float leftClearance = GetClearance(leftDirection);
+                float rightClearance = GetClearance(rightDirection);
+                desiredDirection = leftClearance > rightClearance ? leftDirection : rightDirection;
+            }
+            else
+            {
+                desiredDirection = targetDirection;
+            }
+
+            moveDirection = Vector3.RotateTowards(
+                moveDirection,
+                desiredDirection,
+                turnSpeed * Mathf.Deg2Rad * deltaTime,
+                0f).normalized;
+
+            if (moveDirection.sqrMagnitude > 0.001f)
+                transform.rotation = Quaternion.LookRotation(moveDirection, Vector3.up);
+
+            float chaseSpeed = npc.Type == YBotNPCType.Run ? runSpeed : walkSpeed;
+            return moveDirection * chaseSpeed;
+        }
 
         if (avoidanceTimer > 0f)
         {

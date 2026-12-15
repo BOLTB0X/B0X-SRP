@@ -16,6 +16,12 @@ public class YBotNPCSpawner : MonoBehaviour
     [SerializeField, Min(0)] private int walkCount = 4;
     [SerializeField, Min(0)] private int runCount = 4;
 
+    [Header("NPC Attack Distances")]
+    [Tooltip("NPC가 멈추고 공격을 시작하는 거리")]
+    [SerializeField, Min(0.5f)] private float attackStartRange = 1.8f;
+    [Tooltip("공격 타격 시 피해를 줄 수 있는 최대 거리")]
+    [SerializeField, Min(0.5f)] private float attackHitReach = 2.1f;
+
     [Header("Materials (balanced random order)")]
     [SerializeField] private Material blueMaterial;
     [SerializeField] private Material greenMaterial;
@@ -114,6 +120,10 @@ public class YBotNPCSpawner : MonoBehaviour
             YBotNPC npc = Instantiate(prefabs[i], worldPosition, spawnRotation, transform);
             spawnedNpcs.Add(npc);
             npc.name = $"{prefabs[i].name}_{i + 1:00}";
+            YBotNPCAttackAI attackAI = npc.GetComponent<YBotNPCAttackAI>();
+            if (attackAI == null)
+                attackAI = npc.gameObject.AddComponent<YBotNPCAttackAI>();
+            attackAI.ConfigureAttackDistances(attackStartRange, attackHitReach);
             if (overrideIdleDanceSetting)
                 npc.SetIdleDanceEnabled(idleDanceEnabled);
             ApplyMaterial(npc, materials[i]);

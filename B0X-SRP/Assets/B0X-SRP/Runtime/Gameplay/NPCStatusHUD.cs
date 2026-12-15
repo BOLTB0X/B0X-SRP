@@ -9,11 +9,13 @@ public class NPCStatusHUD : MonoBehaviour
     {
         public RectTransform root;
         public Image fill;
+        public Text text;
     }
 
     public static NPCStatusHUD Instance { get; private set; }
 
     private readonly Dictionary<YBotNPCHealth, HealthBarWidgets> healthBars = new();
+    private HealthBarWidgets playerHealthBar;
     private RectTransform canvasRect;
     private Text killText;
     private Camera targetCamera;
@@ -28,6 +30,8 @@ public class NPCStatusHUD : MonoBehaviour
 
         Instance = this;
         CreateCanvas();
+        YBotPlayerHealth playerHealth = FindAnyObjectByType<YBotPlayerHealth>();
+        if (playerHealth != null) RegisterPlayerHealth(playerHealth);
         NPCGameStats.Changed += RefreshKillText;
         RefreshKillText();
     }
@@ -61,6 +65,61 @@ public class NPCStatusHUD : MonoBehaviour
 
         healthBars.Add(health, new HealthBarWidgets { root = barRoot, fill = fill });
         UpdateHealthBar(health);
+    }
+
+    public void RegisterPlayerHealth(YBotPlayerHealth health)
+    {
+        if (health == null || playerHealthBar != null) return;
+        RectTransform root = CreateImage("YBot Health Bar", canvasRect, new Vector2(420f, 32f), new Color(0.04f, 0.04f, 0.04f, 0.85f));
+        root.anchorMin = new Vector2(0f, 1f);
+        root.anchorMax = new Vector2(0f, 1f);
+        root.pivot = new Vector2(0f, 1f);
+        root.anchoredPosition = new Vector2(24f, -24f);
+        RectTransform fillRect = CreateImage("Player Health Fill", root, Vector2.zero, new Color(0.18f, 0.85f, 0.25f));
+        fillRect.anchorMin = Vector2.zero;
+        fillRect.anchorMax = Vector2.one;
+        fillRect.offsetMin = new Vector2(3f, 3f);
+        fillRect.offsetMax = new Vector2(-3f, -3f);
+        Image fill = fillRect.GetComponent<Image>();
+        fill.type = Image.Type.Filled;
+        fill.fillMethod = Image.FillMethod.Horizontal;
+        fill.fillOrigin = (int)Image.OriginHorizontal.Left;
+
+        GameObject textObject = new GameObject("Player Health Text", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text), typeof(Outline));
+        textObject.transform.SetParent(root, false);
+        RectTransform textRect = textObject.GetComponent<RectTransform>();
+        textRect.anchorMin = Vector2.zero;
+        textRect.anchorMax = Vector2.one;
+        textRect.offsetMin = Vector2.zero;
+        textRect.offsetMax = Vector2.zero;
+
+        Text text = textObject.GetComponent<Text>();
+        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        if (text.font == null)
+            text.font = Font.CreateDynamicFontFromOSFont("Arial", 20);
+        text.fontSize = 20;
+        text.fontStyle = FontStyle.Bold;
+        text.color = Color.white;
+        text.alignment = TextAnchor.MiddleCenter;
+        text.raycastTarget = false;
+        Outline outline = textObject.GetComponent<Outline>();
+        outline.effectColor = new Color(0f, 0f, 0f, 0.85f);
+        outline.effectDistance = new Vector2(1f, -1f);
+
+        playerHealthBar = new HealthBarWidgets { root = root, fill = fill, text = text };
+        UpdatePlayerHealth(health);
+    }
+
+    public void UpdatePlayerHealth(YBotPlayerHealth health)
+    {
+        if (health == null) return;
+        if (playerHealthBar == null) RegisterPlayerHealth(health);
+        if (playerHealthBar == null) return;
+        float ratio = health.HealthRatio;
+        playerHealthBar.fill.fillAmount = ratio;
+        playerHealthBar.fill.color = ratio > 0.55f ? new Color(0.18f, 0.85f, 0.25f) : ratio > 0.25f ? new Color(1f, 0.72f, 0.12f) : new Color(0.9f, 0.12f, 0.1f);
+        if (playerHealthBar.text != null)
+            playerHealthBar.text.text = $"YBot HP: {Mathf.CeilToInt(health.CurrentHealth)} / {Mathf.CeilToInt(health.MaximumHealth)}";
     }
 
     public void UnregisterHealthBar(YBotNPCHealth health)
@@ -161,7 +220,7 @@ public class NPCStatusHUD : MonoBehaviour
         panel.anchorMin = new Vector2(0f, 1f);
         panel.anchorMax = new Vector2(0f, 1f);
         panel.pivot = new Vector2(0f, 1f);
-        panel.anchoredPosition = new Vector2(24f, -24f);
+        panel.anchoredPosition = new Vector2(24f, -64f);
 
         GameObject textObject = new GameObject("Kill Counter", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
         textObject.transform.SetParent(panel, false);
