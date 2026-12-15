@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 09738664707f24dd1bb2255660a1b252
+guid: 18f8be1b2ce70446fb331f3c738b5fd2
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
@@ -43,7 +43,7 @@ ModelImporter:
       cycleOffset: 0
       loop: 0
       hasAdditiveReferencePose: 0
-      loopTime: 1
+      loopTime: 0
       loopBlend: 0
       loopBlendOrientation: 0
       loopBlendPositionY: 0

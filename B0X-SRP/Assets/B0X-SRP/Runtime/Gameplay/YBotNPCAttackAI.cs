@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>Walk/Run NPC가 플레이어를 발견하면 가까이서 펀치와 킥을 번갈아 시도한다.</summary>
@@ -27,6 +29,8 @@ public class YBotNPCAttackAI : MonoBehaviour
     private YBotNPCMovement movement;
     private Animator animator;
     private YBotPlayerHealth player;
+    private B0XServerClient serverClient;
+    private string serverAttackerId;
     private bool attacking;
     private bool kickNext = true;
     private bool hitApplied;
@@ -50,6 +54,8 @@ public class YBotNPCAttackAI : MonoBehaviour
         npc = GetComponent<YBotNPC>();
         movement = GetComponent<YBotNPCMovement>();
         animator = GetComponentInChildren<Animator>();
+        serverClient = FindAnyObjectByType<B0XServerClient>();
+        serverAttackerId = Guid.NewGuid().ToString("N");
         attackParameterHash = Animator.StringToHash(attackParameter);
         if (animator != null && animator.isHuman)
         {
@@ -167,6 +173,14 @@ public class YBotNPCAttackAI : MonoBehaviour
                 ? punchBone.position
                 : transform.position + Vector3.up * 1f;
 
+        if (serverClient == null)
+            serverClient = FindAnyObjectByType<B0XServerClient>();
+        if (serverClient != null)
+        {
+            RequestServerPlayerHit(serverClient, isKick, attackOrigin);
+            return;
+        }
+
         Vector3 toPlayer = player.transform.position - transform.position;
         toPlayer.y = 0f;
         float playerDistance = toPlayer.magnitude;
@@ -208,5 +222,53 @@ public class YBotNPCAttackAI : MonoBehaviour
                 break;
             }
         }
+    }
+
+    private void RequestServerPlayerHit(B0XServerClient client, bool isKick, Vector3 attackOrigin)
+    {
+        YBotPlayerHealth hitPlayer = player;
+        Vector3 playerPosition = hitPlayer.transform.position;
+        Vector3 playerCenter = playerPosition + Vector3.up;
+        Collider[] playerColliders = hitPlayer.GetComponentsInChildren<Collider>();
+        var targetPoints = new List<Vector3>(playerColliders.Length);
+        foreach (Collider playerCollider in playerColliders)
+        {
+            if (playerCollider == null || !playerCollider.enabled ||
+                !playerCollider.gameObject.activeInHierarchy || playerCollider.isTrigger)
+                continue;
+
+            targetPoints.Add(playerCollider.ClosestPoint(playerCenter));
+        }
+
+        client.RequestPlayerHit(
+            isKick ? "NpcKick" : "NpcPunch",
+            serverAttackerId,
+            transform.position,
+            transform.forward,
+            attackOrigin,
+            playerPosition,
+            playerCenter,
+            hitReach,
+            attackRange,
+            isKick ? kickHitRadius : punchHitRadius,
+            targetHitRadius,
+            hitPlayer.MaximumHealth,
+            targetPoints.ToArray(),
+            response =>
+            {
+                if (response == null || !response.Accepted)
+                {
+                    Debug.LogWarning($"YBotNPCAttackAI: 서버 피격 판정 거부: {response?.Message ?? "응답 없음"}", this);
+                    return;
+                }
+
+                if (!response.PlayerHit || hitPlayer == null)
+                    return;
+
+                hitPlayer.ApplyServerHealth(response.Health);
+                YBotCombat playerCombat = hitPlayer.GetComponent<YBotCombat>();
+                if (playerCombat != null)
+                    playerCombat.ReceiveHit();
+            });
     }
 }

@@ -16,4 +16,11 @@ public class YBotPlayerHealth : MonoBehaviour
         CurrentHealth = Mathf.Max(0f, CurrentHealth - damage);
         NPCStatusHUD.Instance?.UpdatePlayerHealth(this);
     }
+
+    /// <summary>서버가 계산한 플레이어 체력을 반영한다.</summary>
+    public void ApplyServerHealth(float authoritativeHealth)
+    {
+        CurrentHealth = Mathf.Clamp(authoritativeHealth, 0f, maximumHealth);
+        NPCStatusHUD.Instance?.UpdatePlayerHealth(this);
+    }
 }

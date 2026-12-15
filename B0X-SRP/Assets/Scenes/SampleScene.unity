@@ -3239,6 +3239,7 @@ MonoBehaviour:
   hurricaneKickState: Hurricane Kick
   reactionState: Reaction
   attackExitBlendTime: 0.2
+  hurricaneKickRotationPerCycle: 720
   punchHandSide: 1
   targetSearchRadius: 2.5
   targetSearchAngle: 100
@@ -3254,6 +3255,7 @@ MonoBehaviour:
   kickPoseYawOffset: -30
   punchDamage: 5
   kickDamage: 8
+  hurricaneKickDamage: 10
   punchHitTime: 0.42
   rightPunchHitTime: 0.42
   hookPunchHitTime: 0.278
@@ -3271,6 +3273,10 @@ MonoBehaviour:
   attackAudioSource: {fileID: 0}
   hookPunchHitSound: {fileID: 8300000, guid: 19717d02203f349ea9e374d37dfe18f2, type: 3}
   hookPunchHitVolume: 0.662
+  kickHitSound: {fileID: 8300000, guid: a050c4b2377584e79b8cf0edf980ad26, type: 3}
+  kickHitVolume: 0.8
+  incomingHitSound: {fileID: 8300000, guid: 19717d02203f349ea9e374d37dfe18f2, type: 3}
+  incomingHitVolume: 0.3
   hittableLayers:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -6471,6 +6477,57 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!1 &1956027694
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1956027695}
+  - component: {fileID: 1956027696}
+  m_Layer: 0
+  m_Name: ServerClient
+  m_TagString: Network
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1956027695
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1956027694}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.23201, y: 1.51249, z: -2.296}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1956027696
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1956027694}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 80e8c83d132e4aa0b59e7bd4022d734d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::B0XServerClient
+  host: 127.0.0.1
+  port: 5050
+  sendPunchOnK: 1
+  serverHealth: 0
+  onServerHealthChanged:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -6487,3 +6544,4 @@ SceneRoots:
   - {fileID: 1891868413}
   - {fileID: 1701500801}
   - {fileID: 1341607593}
+  - {fileID: 1956027695}

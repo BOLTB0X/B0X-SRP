@@ -9,6 +9,7 @@ TagManager:
   - Light
   - Obstacle
   - NPC
+  - Network
   layers:
   - Default
   - TransparentFX
