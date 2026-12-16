@@ -5777,8 +5777,8 @@ MonoBehaviour:
   idlePrefab: {fileID: 4191891222065914397, guid: 87447b1df799c4a42b380685cfa9beab, type: 3}
   walkPrefab: {fileID: 1140608676833400372, guid: 6014d16587ce04141afb659101d63840, type: 3}
   runPrefab: {fileID: 4128182545820144292, guid: 24d3e2038c8db4ac9b4ecc12ecdc154d, type: 3}
-  idleCount: 1
-  walkCount: 2
+  idleCount: 0
+  walkCount: 5
   runCount: 0
   attackStartRange: 1.8
   attackHitReach: 2.1
@@ -6524,6 +6524,10 @@ MonoBehaviour:
   host: 127.0.0.1
   port: 5050
   sendPunchOnK: 1
+  runBenchmarkOnB: 1
+  benchmarkTargetCounts: 010000000a0000003200000064000000i
+  benchmarkSamplesPerCount: 25
+  benchmarkIntervalSeconds: 0.15
   serverHealth: 0
   onServerHealthChanged:
     m_PersistentCalls:

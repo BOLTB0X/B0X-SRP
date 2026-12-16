@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
+using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 
@@ -81,6 +82,7 @@ static async Task HandleClientAsync(
                 }
 
                 AttackResponse response;
+                Stopwatch processingTimer = Stopwatch.StartNew();
                 try
                 {
                     AttackRequest? request = JsonSerializer.Deserialize<AttackRequest>(line,
@@ -91,8 +93,15 @@ static async Task HandleClientAsync(
                 {
                     response = new AttackResponse(false, "Invalid JSON", session.LegacyHealth);
                 }
+                processingTimer.Stop();
+                double processingMicroseconds =
+                    processingTimer.ElapsedTicks * 1_000_000d / Stopwatch.Frequency;
+                response = response with { ServerProcessingMicroseconds = processingMicroseconds };
 
                 await WriteResponseAsync(writer, response);
+                Console.WriteLine(
+                    $"[B0X-SERVER-LATENCY] request={response.RequestId}, " +
+                    $"processing={processingMicroseconds:F1}µs ({processingMicroseconds / 1000d:F3}ms)");
                 string result = response.Npcs is { Length: > 0 }
                     ? string.Join(", ", response.Npcs.Select(npc => $"NPC {npc.TargetId} HP={npc.Health:0}"))
                     : $"health={response.Health:0}";
