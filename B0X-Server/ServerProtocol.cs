@@ -33,4 +33,5 @@ internal sealed record AttackResponse(
     float Health,
     int RequestId = 0,
     NpcHealthResult[]? Npcs = null,
-    bool PlayerHit = false);
+    bool PlayerHit = false,
+    double ServerProcessingMicroseconds = 0d);

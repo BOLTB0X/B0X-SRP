@@ -555,11 +555,18 @@ public class YBotCombat : MonoBehaviour
         if (animator == null || !animator.isActiveAndEnabled)
             return;
 
+        bool remainInFightingStance = keepFightingStance || IsBusy || animator.GetBool(isFightingHash);
         if (IsBusy)
             FinishAttack();
 
+        keepFightingStance = remainInFightingStance;
+        animator.SetBool(isFightingHash, remainInFightingStance);
         animator.ResetTrigger(hitHash);
         animator.SetTrigger(hitHash);
+        Debug.Log(
+            $"[B0X-HIT-ANIM] Hit trigger set; currentState={animator.GetCurrentAnimatorStateInfo(0).shortNameHash}, " +
+            $"attackBusy={IsBusy}",
+            this);
     }
 
     private void Update()

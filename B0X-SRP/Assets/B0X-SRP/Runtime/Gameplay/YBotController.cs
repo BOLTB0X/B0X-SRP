@@ -30,6 +30,7 @@ public class YBotController : MonoBehaviour
     private YBotFootstepAudio footstepAudio;
     private YBotPlayerHealth playerHealth;
     private ThirdPersonCamera thirdPersonCamera;
+    private bool loggedMoveDuringHitReaction;
 
     private void Awake()
     {
@@ -133,13 +134,37 @@ public class YBotController : MonoBehaviour
             1.0f
         );
         bool hasMoveInput = inputDirection.sqrMagnitude > 0.01f;
+        bool hitReacting = combat.IsReacting;
+        if (hitReacting && hasMoveInput)
+        {
+            if (!loggedMoveDuringHitReaction)
+            {
+                Debug.Log(
+                    $"[B0X-MOVE-HIT] movement input during hit reaction; direction={inputDirection}, " +
+                    $"locomotion={movement.Locomotion}, attackBusy={combat.IsBusy}",
+                    this);
+                loggedMoveDuringHitReaction = true;
+            }
+        }
+        else if (!hitReacting)
+        {
+            loggedMoveDuringHitReaction = false;
+        }
+
+        if (hitReacting)
+        {
+            inputDirection = Vector3.zero;
+            hasMoveInput = false;
+            movement.StopHorizontal();
+        }
+
         bool isRunning = hasMoveInput &&
             (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift));
-        bool jumpPressed = Input.GetKeyDown(jumpKey);
-        bool sitPressed = Input.GetKeyDown(sitKey);
-        bool punchPressed = Input.GetKeyDown(KeyCode.Q);
-        bool kickPressed = Input.GetKeyDown(KeyCode.W);
-        bool hurricaneKickPressed = Input.GetKeyDown(KeyCode.E);
+        bool jumpPressed = !hitReacting && Input.GetKeyDown(jumpKey);
+        bool sitPressed = !hitReacting && Input.GetKeyDown(sitKey);
+        bool punchPressed = !hitReacting && Input.GetKeyDown(KeyCode.Q);
+        bool kickPressed = !hitReacting && Input.GetKeyDown(KeyCode.W);
+        bool hurricaneKickPressed = !hitReacting && Input.GetKeyDown(KeyCode.E);
 
         // isGrounded는 직전 Move 결과이므로 프레임 시작 시 한 번만 읽음
         bool grounded = movement.IsGrounded;
@@ -168,7 +193,7 @@ public class YBotController : MonoBehaviour
 
         // 전투 입력은 지상에서 점프/앉기/밀기/등반 중이 아닐 때만 받음
         if (grounded && !jump.IsActive && !sit.IsActive && !push.IsActive &&
-            !climb.IsActive && !climbOwnsMovement)
+            !climb.IsActive && !climbOwnsMovement && !hitReacting)
         {
             if (hurricaneKickPressed)
                 combat.TryAttack(YBotCombat.AttackType.HurricaneKick);
@@ -192,7 +217,7 @@ public class YBotController : MonoBehaviour
             moveMode = push.HorizontalMode;
             movement.SetPush(push.Direction, push.Speed);
         }
-        else if (combat.IsBusy)
+        else if (combat.IsBusy || hitReacting)
             moveMode = YBotMoveMode.Stop;
 
         // 벽에서 점프해 공중에 있는 동안에는 벽 점프 클립 기준 중력을 사용
@@ -208,7 +233,8 @@ public class YBotController : MonoBehaviour
             movement.Tick(inputDirection, hasMoveInput, isRunning, grounded, moveMode);
 
         jump.PollLanding();
-        combat.TickSoftTargeting(hasMoveInput);
+        if (!hitReacting)
+            combat.TickSoftTargeting(hasMoveInput);
         bool locomotionActive = hasMoveInput && !combat.IsBusy && !sit.IsActive && !climbOwnsMovement;
         footstepAudio.Tick(locomotionActive, isRunning, grounded);
     }
