@@ -41,13 +41,17 @@ public class YBotNPC : MonoBehaviour
 
     public void SetFightingIdle(bool enabled)
     {
-        if (fightingIdle == enabled)
-            return;
-
+        bool stateChanged = fightingIdle != enabled;
         fightingIdle = enabled;
         if (animator != null)
-            animator.SetBool(Animator.StringToHash(isFightingParameter), enabled);
-        PlayTypeAnimation();
+        {
+            int isFightingHash = Animator.StringToHash(isFightingParameter);
+            if (animator.GetBool(isFightingHash) != enabled)
+                animator.SetBool(isFightingHash, enabled);
+        }
+
+        if (stateChanged)
+            PlayTypeAnimation();
     }
 
     public void PlayFightingIdle()
@@ -55,6 +59,10 @@ public class YBotNPC : MonoBehaviour
         fightingIdle = true;
         if (isDead || animator == null)
             return;
+
+        int isFightingHash = Animator.StringToHash(isFightingParameter);
+        if (animator.GetBool(isFightingHash) != true)
+            animator.SetBool(isFightingHash, true);
 
         if (animator.HasState(0, Animator.StringToHash(fightingIdleState)))
             animator.CrossFade(

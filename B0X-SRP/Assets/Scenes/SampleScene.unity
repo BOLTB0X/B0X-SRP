@@ -5778,7 +5778,7 @@ MonoBehaviour:
   walkPrefab: {fileID: 1140608676833400372, guid: 6014d16587ce04141afb659101d63840, type: 3}
   runPrefab: {fileID: 4128182545820144292, guid: 24d3e2038c8db4ac9b4ecc12ecdc154d, type: 3}
   idleCount: 0
-  walkCount: 5
+  walkCount: 1
   runCount: 0
   attackStartRange: 1.8
   attackHitReach: 2.1

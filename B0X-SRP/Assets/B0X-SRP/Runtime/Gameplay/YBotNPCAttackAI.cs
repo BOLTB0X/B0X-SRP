@@ -35,7 +35,7 @@ public class YBotNPCAttackAI : MonoBehaviour
     private bool kickNext = true;
     private bool hitApplied;
     private float nextAttackTime;
-    private float attackDuration = 0.8f;
+    private float attackDuration = 3f;
     private float attackStartedAt;
     private Transform punchBone;
     private Transform kickBone;
@@ -120,7 +120,11 @@ public class YBotNPCAttackAI : MonoBehaviour
             AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);
             if (!hitApplied && state.shortNameHash == activeStateHash && state.normalizedTime >= (kickNext ? kickHitTime : punchHitTime))
                 ApplyHit();
-            if (Time.time - attackStartedAt >= attackDuration)
+            bool attackAnimationFinished = state.shortNameHash == activeStateHash &&
+                                           !animator.IsInTransition(0) &&
+                                           state.normalizedTime >= 1f;
+            bool attackTimedOut = Time.time - attackStartedAt >= attackDuration;
+            if (attackAnimationFinished || attackTimedOut)
             {
                 attacking = false;
                 if (animator != null)
@@ -159,7 +163,8 @@ public class YBotNPCAttackAI : MonoBehaviour
         attacking = true;
         hitApplied = false;
         attackStartedAt = Time.time;
-        attackDuration = 0.8f;
+        // Animation exit is driven by normalizedTime; this is only a failsafe for a broken transition.
+        attackDuration = 3f;
         if (movement != null) movement.enabled = false;
     }
 

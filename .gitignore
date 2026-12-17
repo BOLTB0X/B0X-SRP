@@ -579,3 +579,4 @@ Thumbs.db
 
 # Keep the standalone socket learning server project in source control.
 !B0X-Server/B0X-Server.csproj
+
